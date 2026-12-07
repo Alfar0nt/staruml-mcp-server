@@ -62,3 +62,7 @@
 - Fix: `generate_diagram` sekarang mengembalikan `{id,type,name}` diagram baru (fork v6.3), dan e2e memakai diff ID sebelum/sesudah. Agent juga tidak perlu lagi menebak.
 - Jalankan e2e berulang (minimal 2×) sebelum menyimpulkan: run pertama bisa gagal karena state project/urutan, run berikutnya lulus.
 - Perf `flattenPngOnWhite` (pure JS, zlib): 120 kelas → PNG 10377x5150, 3.6 s, 724 KB. Wajar; jauh lebih baik daripada hang.
+
+## 2026-12-07 — `gh release` di repo dengan dua remote
+- Repo punya `origin` (fork) dan `upstream`; `gh` menebak repo dari remote dan memilih **upstream** → `gh release create v0.3.0` gagal (`tag doesn't exist in staruml/staruml-mcp-server`). Selalu pakai `-R <owner>/<repo>` untuk operasi release, atau `gh repo set-default`.
+- `--verify-tag` mencegah rilis tanpa tag; tag lokal harus sudah di-push ke remote yang benar.
