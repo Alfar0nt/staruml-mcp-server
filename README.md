@@ -75,9 +75,56 @@ For StarUML `v7`, use `staruml-mcp-server@0.1.0` instead of `staruml-mcp-server`
 claude mcp add staruml -- npx -y staruml-mcp-server
 ```
 
+### OpenCode (v2)
+
+Add a project-local `opencode.jsonc` in the directory that should get the tools
+(only that directory connects); put the same `mcp.servers` block in
+`~/.config/opencode/opencode.jsonc` to make it global instead:
+
+```jsonc
+{
+  "$schema": "https://opencode.ai/config.json",
+  "mcp": {
+    "servers": {
+      "staruml": {
+        "type": "local",
+        "command": [
+          "npx",
+          "-y",
+          "github:Alfar0nt/staruml-mcp-server#v0.3.0",
+          "serve",
+          "--api-port=58321"
+        ],
+        "protocol": "legacy"
+      }
+    }
+  }
+}
+```
+
+- Use `github:Alfar0nt/staruml-mcp-server#main` instead of `#v0.3.0` to track
+  the latest commit, or a global install (`npm i -g
+  Alfar0nt/staruml-mcp-server#v0.3.0`) plus `"command": ["staruml-mcp-server",
+  "serve", "--api-port=58321"]` to avoid re-resolving the git package on start.
+- `"protocol": "legacy"` skips the 2026-07-28 protocol probe; this is a classic
+  stdio server.
+- OpenCode reloads config live — no restart needed. Verify with
+  `opencode mcp list` (`✓ staruml connected`) or `/mcps` in the TUI, then call
+  the tools as `tools.staruml.*` in Code Mode.
+- `--api-port` must match **Preferences > API Server** in StarUML, and StarUML
+  must be running with a project open.
+
+**WSL (OpenCode in Debian, StarUML on Windows).** The extension binds the
+Windows loopback address only, so WSL must share it: set
+`networkingMode=mirrored` under `[wsl2]` in `%USERPROFILE%\.wslconfig`, run
+`wsl --shutdown`, and confirm `curl http://127.0.0.1:58321/` answers from
+inside WSL. Without mirrored networking the API is unreachable from WSL.
+
 ### Other MCP Clients
 
-Any MCP client that supports stdio servers can run the server with the command `npx -y staruml-mcp-server`.
+Any MCP client that supports stdio servers can run the server with the command
+`npx -y staruml-mcp-server`, or this fork's pinned release
+`npx -y github:Alfar0nt/staruml-mcp-server#v0.3.0 serve`.
 
 ### Options
 
