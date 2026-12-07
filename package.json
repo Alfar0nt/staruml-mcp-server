@@ -2,7 +2,7 @@
   "name": "staruml-mcp-server",
   "version": "0.3.0",
   "type": "module",
-  "description": "",
+  "description": "MCP server for StarUML. Fork with a bundled StarUML v6.3 extension that provides the API server, plus a CLI (install/doctor/logs) and a diagram layout checker.",
   "bin": {
     "staruml-mcp-server": "build/index.js"
   },
@@ -11,22 +11,34 @@
     "build": "tsc",
     "dev": "tsx watch src/index.ts",
     "inspect": "npx @modelcontextprotocol/inspector node build/index.js",
-    "test": "echo \"Error: no test specified\" && exit 1"
+    "test": "node --test test/server/*.test.mjs test/mermaid/*.test.mjs && node --import tsx --test test/cli/*.test.mjs",
+    "e2e": "node scripts/e2e.mjs",
+    "mcp:smoke": "node scripts/mcp-smoke.mjs"
   },
   "files": [
-    "build"
+    "build",
+    "extension",
+    "scripts/install-windows.ps1"
   ],
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/staruml/staruml-mcp-server.git"
+    "url": "git+https://github.com/Alfar0nt/staruml-mcp-server.git"
   },
-  "keywords": [],
-  "author": "",
-  "license": "ISC",
+  "keywords": [
+    "staruml",
+    "mcp",
+    "model-context-protocol",
+    "uml",
+    "mermaid",
+    "diagram",
+    "ai"
+  ],
+  "author": "Alfar0nt (fork of StarUML MCP Server by MKLabs Co., Ltd.)",
+  "license": "MIT",
   "bugs": {
-    "url": "https://github.com/staruml/staruml-mcp-server/issues"
+    "url": "https://github.com/Alfar0nt/staruml-mcp-server/issues"
   },
-  "homepage": "https://github.com/staruml/staruml-mcp-server#readme",
+  "homepage": "https://github.com/Alfar0nt/staruml-mcp-server#readme",
   "dependencies": {
     "@modelcontextprotocol/sdk": "^1.12.1",
     "node-fetch": "^3.3.2",

@@ -1,0 +1,85 @@
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import {
+  parseArgs,
+  CliError,
+  helpText,
+  verdictFor,
+  formatDoctorReport,
+} from "../../src/cli.ts";
+
+test("defaults to serve on port 58321", () => {
+  const o = parseArgs([]);
+  assert.equal(o.command, "serve");
+  assert.equal(o.apiPort, 58321);
+  assert.equal(o.debug, false);
+});
+
+test("positional commands", () => {
+  for (const c of ["serve", "help", "version", "doctor", "install"]) {
+    assert.equal(parseArgs([c]).command, c);
+  }
+});
+
+test("--help and --version flags win", () => {
+  assert.equal(parseArgs(["--help"]).command, "help");
+  assert.equal(parseArgs(["-v"]).command, "version");
+  assert.equal(parseArgs(["doctor", "--help"]).command, "help");
+});
+
+test("port forms", () => {
+  assert.equal(parseArgs(["--api-port=1234"]).apiPort, 1234);
+  assert.equal(parseArgs(["--api-port", "1234"]).apiPort, 1234);
+  assert.throws(() => parseArgs(["--api-port=0"]), CliError);
+  assert.throws(() => parseArgs(["--api-port=65536"]), CliError);
+  assert.throws(() => parseArgs(["--api-port=abc"]), CliError);
+  assert.throws(() => parseArgs(["--api-port"]), CliError);
+});
+
+test("log/staruml/debug options", () => {
+  const o = parseArgs(["--debug", "--log-file=/tmp/x.log", "--staruml-home=/opt/s"]);
+  assert.equal(o.debug, true);
+  assert.equal(o.logFile, "/tmp/x.log");
+  assert.equal(o.starumlHome, "/opt/s");
+});
+
+test("unknown option/command rejected", () => {
+  assert.throws(() => parseArgs(["--nope"]), CliError);
+  assert.throws(() => parseArgs(["bogus"]), CliError);
+  assert.throws(() => parseArgs(["serve", "doctor"]), CliError);
+});
+
+test("help text mentions 6 tools and 6.3.1 target", () => {
+  const h = helpText("1.2.3");
+  for (const t of [
+    "generate_diagram",
+    "get_all_diagrams_info",
+    "get_current_diagram_info",
+    "get_diagram_image_by_id",
+    "execute_script",
+    "check_diagram_layout",
+  ]) assert.ok(h.includes(t), t);
+  assert.ok(h.includes("6.3.1"));
+});
+
+test("verdictFor warns on untested versions", () => {
+  assert.match(verdictFor("6.3.1.0", null), /^OK \(StarUML 6\.3\.1\)/);
+  assert.match(verdictFor("6.3.4.0", null), /terdeteksi 6\.3\.4/);
+  assert.match(verdictFor("7.0.0", null), /PERINGATAN/);
+  assert.match(verdictFor(null, null), /tidak terdeteksi/);
+});
+
+test("formatDoctorReport renders verdict and health", () => {
+  const out = formatDoctorReport({
+    os: "win32 x64",
+    starumlHome: "C:\\StarUML",
+    exeVersion: "6.3.1.0",
+    extensionDir: "C:\\ext",
+    extensionStatus: { installed: true, packageJson: true, missing: [], different: [] },
+    health: { reachable: true, info: { version: "1.0.0", staruml: "6.3.1", port: 58321 } },
+    verdict: "OK (StarUML 6.3.1)",
+  });
+  assert.match(out, /StarUML install\s+: C:\\StarUML/);
+  assert.match(out, /API health\s+: OK/);
+  assert.match(out, /Verdict\s+: OK/);
+});

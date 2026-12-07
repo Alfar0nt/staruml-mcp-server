@@ -1,0 +1,22 @@
+{
+  "id": "api-server",
+  "name": "API Server",
+  "schema": {
+    "apiServer": {
+      "text": "API Server",
+      "type": "section"
+    },
+    "apiServer.runOnStart": {
+      "text": "Run on StarUML start",
+      "description": "Start the local API server when StarUML opens.",
+      "type": "check",
+      "default": true
+    },
+    "apiServer.port": {
+      "text": "Port",
+      "description": "Local API server port.",
+      "type": "number",
+      "default": 58321
+    }
+  }
+}

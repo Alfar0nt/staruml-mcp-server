@@ -1,0 +1,195 @@
+import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
+import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
+import { z } from "zod";
+import * as response from "./response.js";
+import { JsonRpcErrorCode } from "./response.js";
+import { api, apiWithDebug, setApiDebug } from "./utils.js";
+import { formatLayoutReport } from "./layout.js";
+import packageJson from "../package.json" with { type: "json" };
+
+export interface LayoutReport {
+  diagramId: string;
+  name: string;
+  type: string;
+  nodes: number;
+  overlaps: Array<{ a: any; b: any; area: number }>;
+  overlapCount: number;
+  ok: boolean;
+}
+
+export async function startMcpServer(apiPort: number, opts: { debug?: boolean } = {}) {
+  setApiDebug(Boolean(opts.debug));
+  const NAME = "staruml-mcp-server";
+  const VERSION = packageJson.version;
+
+  const server = new McpServer({
+    name: NAME,
+    version: VERSION,
+  });
+
+  // Tool: generate_diagram
+  server.tool(
+    "generate_diagram",
+    "Generate a diagram in StarUML.",
+    {
+      code: z.string().describe(
+        "Mermaid code to generate the diagram. Supported diagrams are classDiagram, sequenceDiagram, flowchart, erDiagram, mindmap, requirementDiagram and stateDiagram. Other diagrams are not supported."
+      ),
+    },
+    async ({ code }) => {
+      try {
+        const diagram = await apiWithDebug(apiPort, "/generate_diagram", { code });
+        if (diagram && typeof diagram === "object" && diagram.id) {
+          return response.text(
+            `Diagram is successfully generated: ${JSON.stringify(diagram)}`
+          );
+        }
+        return response.text("Diagram is successfully generated.");
+      } catch (error) {
+        return response.error(
+          JsonRpcErrorCode.InternalError,
+          `Failed to generate diagram: ${error instanceof Error ? error.message : String(error)}`
+        );
+      }
+    }
+  );
+
+  // Tool: get_all_diagrams_info
+  server.tool(
+    "get_all_diagrams_info",
+    "Get information for all diagrams in StarUML.",
+    {},
+    async () => {
+      try {
+        const data = await apiWithDebug(apiPort, "/get_all_diagrams_info", {});
+        return response.text(`All diagrams: ${JSON.stringify(data)}`);
+      } catch (error) {
+        return response.error(
+          JsonRpcErrorCode.InternalError,
+          `Failed to get all diagrams info: ${error instanceof Error ? error.message : String(error)}`
+        );
+      }
+    }
+  );
+
+  // Tool: get_current_diagram_info
+  server.tool(
+    "get_current_diagram_info",
+    "Get information for the current diagram in StarUML.",
+    {},
+    async () => {
+      try {
+        const data = await apiWithDebug(apiPort, "/get_current_diagram_info", {});
+        if (data) {
+          return response.text(`Current diagram: ${JSON.stringify(data)}`);
+        } else {
+          return response.text("No current diagram found.");
+        }
+      } catch (error) {
+        return response.error(
+          JsonRpcErrorCode.InternalError,
+          `Failed to get current diagram info: ${error instanceof Error ? error.message : String(error)}`
+        );
+      }
+    }
+  );
+
+  // Tool: get_diagram_image_by_id
+  server.tool(
+    "get_diagram_image_by_id",
+    "Get the image of a diagram by its ID in StarUML.",
+    {
+      diagramId: z.string().describe(
+        "ID of the diagram to get the image for. You can get the ID from the 'get_all_diagrams_info' tool."
+      ),
+    },
+    async ({ diagramId }) => {
+      try {
+        const image = await apiWithDebug(apiPort, "/get_diagram_image_by_id", { diagramId });
+        return response.image("image/png", image);
+      } catch (error) {
+        return response.error(
+          JsonRpcErrorCode.InternalError,
+          `Failed to get diagram image by id: ${error instanceof Error ? error.message : String(error)}`
+        );
+      }
+    }
+  );
+
+  // Tool: execute_script
+  type ScriptResult = {
+    result: string | null;
+    error: string | null;
+    output: { level: "log" | "info" | "warn" | "error"; message: string }[];
+  };
+  server.tool(
+    "execute_script",
+    `Execute JavaScript code in StarUML and get the result of the evaluation.
+The code is evaluated as global code in the Script Console of StarUML (QuickJS on v7/v8, Node's vm module on v6.3), and the value of the last expression is returned as text (strings are quoted). Use JSON.stringify() to get structured data.
+Available globals: \`app\` (app.repository, app.project, app.engine, app.factory, app.commands, app.selections, app.diagrams, app.dialogs, app.toast, app.preferences, app.metamodels, ...), \`type\` (element classes such as type.UMLClass) and \`console\` (outputs are returned too).
+Global variables are kept between executions. Top-level \`await\`, \`require()\`, timers, Node.js APIs and file access are not available.
+Modify models with app.engine, app.factory or app.repository's OperationBuilder (assigning fields directly skips Undo).
+Examples: \`app.repository.select("@UMLClass").map(c => c.name)\`, \`app.factory.createModel({ id: "UMLClass", parent: app.project.getProject() }).name\`.
+API reference: https://docs.staruml.io/developing-extensions/scripting-api/ (v8 or higher; the v6.3 extension exposes the same app API subset)`,
+    {
+      code: z.string().describe("JavaScript code to execute."),
+    },
+    async ({ code }) => {
+      let data: ScriptResult;
+      try {
+        data = await apiWithDebug(apiPort, "/execute_script", { code });
+      } catch (error) {
+        return response.error(
+          JsonRpcErrorCode.InternalError,
+          `Failed to execute script: ${error instanceof Error ? error.message : String(error)}`
+        );
+      }
+      const lines: string[] = [];
+      if (data.output.length > 0) {
+        lines.push("Console output:");
+        for (const o of data.output) {
+          lines.push(`[${o.level}] ${o.message}`);
+        }
+        lines.push("");
+      }
+      if (data.error !== null) {
+        lines.push(`Uncaught exception: ${data.error}`);
+        return response.error(JsonRpcErrorCode.ServerError, lines.join("\n"));
+      }
+      lines.push(`Result: ${data.result}`);
+      return response.text(lines.join("\n"));
+    }
+  );
+
+  // Tool: check_diagram_layout
+  server.tool(
+    "check_diagram_layout",
+    "Check a diagram for node-view overlaps.",
+    {
+      diagramId: z.string().optional().describe("ID of the diagram to check. If omitted, the current diagram is used."),
+    },
+    async ({ diagramId }) => {
+      let targetId = diagramId;
+      if (!targetId) {
+        const cur = await apiWithDebug(apiPort, "/get_current_diagram_info", {});
+        if (!cur || !cur.id) {
+          return response.text("No current diagram selected and no diagramId provided.");
+        }
+        targetId = cur.id;
+      }
+      try {
+        const layout = await apiWithDebug(apiPort, "/check_diagram_layout", { diagramId: targetId });
+        return response.text(formatLayoutReport(layout as LayoutReport));
+      } catch (error) {
+        return response.error(
+          JsonRpcErrorCode.InternalError,
+          `Failed to check diagram layout: ${error instanceof Error ? error.message : String(error)}`
+        );
+      }
+    }
+  );
+
+  const transport = new StdioServerTransport();
+  await server.connect(transport);
+  console.error("StarUML MCP Server running on stdio");
+}

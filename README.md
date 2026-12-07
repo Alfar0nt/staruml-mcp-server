@@ -2,6 +2,30 @@
 
 [StarUML](https://staruml.io) is a sophisticated modeler for agile and concise modeling. **StarUML MCP Server** is a [Model Context Protocol](https://modelcontextprotocol.io) server that lets AI assistants such as Claude work with StarUML: create diagrams from prompts, read the diagrams in the current project, see diagram images, and query or modify models with scripts (e.g. generate code from diagrams).
 
+> **Fork.** This repository is a fork of the official
+> [StarUML MCP Server](https://github.com/staruml/staruml-mcp-server) by MKLabs Co., Ltd.
+> It adds support for **StarUML v6.3**, which has no built-in API server, by shipping a
+> StarUML extension that implements the v7/v8 API server endpoints, so the same MCP server
+> works on v6.3.
+> Fork maintained at <https://github.com/Alfar0nt/staruml-mcp-server>.
+> All credit for the original MCP server, tool design, and the v7/v8 API goes to the upstream authors.
+> Licensed under MIT; the fork keeps the upstream copyright notice.
+
+## Why This Fork
+
+| | Upstream | This fork |
+| --- | --- | --- |
+| StarUML v7 / v8 | yes | yes |
+| StarUML v6.3 | no (no API server exists) | yes, via the bundled `extension/` API server (6.3.1 tested) |
+
+The `extension/` folder is a StarUML v6.3 extension that runs a local HTTP API on
+`127.0.0.1:58321` with the same endpoints the MCP server already calls
+(`generate_diagram`, `get_all_diagrams_info`, `get_current_diagram_info`,
+`get_diagram_image_by_id`, `execute_script`, plus `check_diagram_layout` and
+`get_server_info`). It was built and tested against **StarUML 6.3.1**; other
+versions are untested. StarUML v6.3 must be running with a project open, exactly
+like v7/v8.
+
 ## How It Works
 
 StarUML runs a local API server (`http://127.0.0.1:58321` by default). StarUML MCP Server is a small Node.js program that the AI client runs over stdio, and it translates each MCP tool call to a request to the StarUML API server.
@@ -14,7 +38,8 @@ StarUML must be running with a project open while you use the tools.
 
 ## Requirements
 
-- [StarUML](https://staruml.io/) `v7.0.0` or higher (`v8.1.0` or higher for `execute_script`)
+- [StarUML](https://staruml.io/) `v7.0.0` or higher (`v8.1.0` or higher for `execute_script`),
+  **or** StarUML `v6.3.1` with this fork's bundled [`extension/`](extension/)
 - [Node.js](https://nodejs.org/) `v22` or higher
 
 Use the version of StarUML MCP Server matching your StarUML:
@@ -23,6 +48,7 @@ Use the version of StarUML MCP Server matching your StarUML:
 | ------- | ------------------ |
 | `v8`    | `0.3.x` (latest)   |
 | `v7`    | `0.1.0`            |
+| `v6.3`  | this fork + `extension/` — built for `6.3.1`, other versions untested (see [Why This Fork](#why-this-fork)) |
 
 ## Setup
 
@@ -57,6 +83,8 @@ Any MCP client that supports stdio servers can run the server with the command `
 
 - `--api-port=<port>`: Port of the StarUML API server (default: `58321`). Use it when you change the port in StarUML.
 
+More commands and flags (`doctor`, `install`, `--debug`, `--log-file`, `--staruml-home`, `--help`) are documented in [CLI](#cli) below.
+
 ```json
 {
   "mcpServers": {
@@ -67,6 +95,149 @@ Any MCP client that supports stdio servers can run the server with the command `
   }
 }
 ```
+
+## StarUML v6.3 (this fork)
+
+StarUML v6.3 has no built-in API server, so this fork ships one as a StarUML
+extension in [`extension/`](extension/). All six tools work on v6.3.
+
+> **Version support.** This fork was built for **StarUML 6.3.1**. Other versions
+> have not been tried and are **not guaranteed** to work (`staruml-mcp-server doctor`
+> tells you which version it detected). The extension targets StarUML `6.3.x`;
+> on `v7`/`v8` use the upstream server instead — those versions have their own API
+> server and do not need the extension.
+
+### Install the extension
+
+One line (PowerShell, Windows) — installs the extension into your user
+extensions folder, then reports the detected StarUML install directory, version,
+extension status and API health:
+
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -Command "irm https://raw.githubusercontent.com/Alfar0nt/staruml-mcp-server/main/scripts/install-windows.ps1 | iex"
+```
+
+Or with the packaged CLI (any OS):
+
+```bash
+npx -y github:Alfar0nt/staruml-mcp-server install
+```
+
+<details>
+<summary>Manual install</summary>
+
+1. Copy the `extension/` folder to your StarUML user extensions directory:
+   - Windows: `%APPDATA%\StarUML\extensions\user\staruml-api-server\`
+   - macOS: `~/Library/Application Support/StarUML/extensions/user/staruml-api-server/`
+   - Linux: `~/.config/StarUML/extensions/user/staruml-api-server/`
+2. Restart StarUML and open a project.
+3. Verify: `curl http://127.0.0.1:58321/` should print
+   `Hello from StarUML API Server!`.
+</details>
+
+The port and "run on start" are in **Preferences > API Server**. If you change
+the port, pass the same value with `--api-port`.
+
+### Check your installation
+
+```bash
+npx -y github:Alfar0nt/staruml-mcp-server doctor
+```
+
+`doctor` looks for the StarUML installation (`Program Files`, `LocalAppData`,
+`/Applications`, `/opt`, or `--staruml-home`), reads the executable version,
+locates the user extensions directory, compares the installed extension against
+the bundled one (reporting missing/outdated files), and pings the API server:
+
+```
+StarUML MCP Server — doctor
+----------------------------
+OS                : win32 x64
+StarUML install   : C:\Program Files\StarUML
+StarUML exe ver   : 6.3.4
+Extension dir     : C:\Users\you\AppData\Roaming\StarUML\extensions\user\staruml-api-server
+Ext. installed    : yes
+API health        : OK
+  extension ver     : 0.3.0
+  StarUML ver       : 6.3.1
+  port              : 58321
+Verdict           : OK (StarUML 6.3.x) — catatan: hanya 6.3.1 yang diuji (terdeteksi 6.3.4)
+```
+
+A version outside `6.3.x` prints `PERINGATAN: versi 8.1.0 — hanya 6.3.1 yang diuji`,
+and a stale extension prints `reinstall recommended` (or the missing/different
+file counts).
+
+### CLI
+
+`staruml-mcp-server` is both the MCP stdio server and a small CLI. Run
+`staruml-mcp-server --help` (or `/help`) to see the full reference; the help text
+always states the supported StarUML version so an agent or a shell script can
+read the capabilities without guessing.
+
+```
+staruml-mcp-server [command] [options]
+
+Commands:
+  serve      Start MCP server over stdio (default)
+  doctor     Diagnose StarUML installation, extension, and API health
+  install    Copy extension to user extensions directory
+  help       Show help
+  version    Print version
+
+Options:
+  --api-port=N         Port of the StarUML API server (default 58321)
+  --staruml-home=DIR   Override the detected StarUML installation directory
+  --debug              Live-debug log of every API request (stderr + log file)
+  --log-file=PATH      Log file (default %TEMP%\staruml-mcp-server.log on Windows,
+                       /tmp/staruml-mcp-server.log elsewhere)
+```
+
+Running the bare binary (no arguments) is equivalent to `serve`, so existing
+MCP client configs keep working.
+
+### Logging and debugging
+
+- Every command logs to **stderr** (never stdout — stdout is reserved for the
+  MCP stdio protocol) and appends the same lines to the log file.
+- `--debug` (or `STARUML_MCP_DEBUG=1`) logs each request to StarUML with port,
+  duration and status, so you can watch a live session in the terminal:
+
+  ```
+  2026-12-07T14:17:11.703Z [debug] POST /generate_diagram 127.0.0.1:58321 -> 200 (412 ms)
+  ```
+
+- Extension-side errors (`[api-server] ...`) appear in StarUML's
+  **Debug > Show DevTools** console, not in the MCP log.
+- Live-preview while developing the extension: copy `extension/` into the user
+  extensions folder and restart StarUML (`Ctrl+R` in DevTools is not enough —
+  the extension loader only runs at startup).
+
+### v6.3 limitations
+
+- `generate_diagram` supports the documented Mermaid diagram types as a
+  practical subset, not the full Mermaid grammar. Node limit: 200 per diagram.
+  Large graphs are wrapped so the PNG stays within ~5000 px per side.
+  Details: [`extension/lib/mermaid/README.md`](extension/lib/mermaid/README.md).
+- `execute_script` runs on Node's `vm` module, not QuickJS. It is **not a
+  security sandbox**: scripts get the same `app` access as the Script Console.
+  Top-level `await`, `require()`, timers, and file access are unavailable.
+  Scripts time out after 5 s.
+- No API token/authorization on v6.3 (the MCP server treats the missing token
+  endpoint as "no auth needed"). The server binds `127.0.0.1` only and rejects
+  requests that carry a browser `Origin` header.
+
+### v6.3 troubleshooting
+
+| Symptom | Fix |
+| --- | --- |
+| `doctor` says `StarUML install: (not found)` | Pass `--staruml-home="C:\Program Files\StarUML"`. |
+| `Ext. installed: no` / `outdated` | Run `... install` again, then restart StarUML. |
+| `/` does not answer on `58321` | StarUML is not running, no project is open, or the extension failed to load. |
+| API health `extension is old (no /get_server_info)` | The installed extension is older than the CLI: reinstall it. |
+| Extension not loaded | Open **Debug > Show DevTools**, look for `[api-server]` errors, restart StarUML after copying the folder. |
+| Port already in use | Another StarUML window owns `58321`, or another process does: `netstat -ano | findstr 58321`. |
+| Diagram not generated / error 400 | Unsupported Mermaid header, or more than 200 nodes. |
 
 ## StarUML Settings
 
@@ -87,15 +258,42 @@ StarUML `v7` does not ask for API access.
 
 | Tool                       | Description                                                                                                                                                                                                                                                                 |
 | -------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `generate_diagram`         | Generate a diagram from [Mermaid](https://mermaid.js.org) code. Supported diagrams: `classDiagram`, `sequenceDiagram`, `flowchart`, `erDiagram`, `mindmap`, `requirementDiagram`, `stateDiagram`.                                                                           |
+| `generate_diagram`         | Generate a diagram from [Mermaid](https://mermaid.js.org) code. Supported diagrams: `classDiagram`, `sequenceDiagram`, `flowchart`, `erDiagram`, `mindmap`, `requirementDiagram`, `stateDiagram`. On this fork's v6.3 extension it also returns the new diagram's `id`, `type` and `name`. |
 | `get_all_diagrams_info`    | Get the ID, type, name and description of all diagrams in the project.                                                                                                                                                                                                      |
 | `get_current_diagram_info` | Get the ID, type, name and description of the diagram currently open in the editor.                                                                                                                                                                                         |
 | `get_diagram_image_by_id`  | Get a PNG image of a diagram by its ID (from `get_all_diagrams_info` or `get_current_diagram_info`), so the AI can see the diagram.                                                                                                                                         |
-| `execute_script`           | Execute JavaScript code with the [Scripting API](https://docs.staruml.io/developing-extensions/scripting-api/) in StarUML and get the result of the evaluation and the console outputs (StarUML `v8.1.0` or higher). The AI can read models, modify them, and run commands. |
+| `execute_script`           | Execute JavaScript code with the [Scripting API](https://docs.staruml.io/developing-extensions/scripting-api/) in StarUML and get the result of the evaluation and the console outputs (StarUML `v8.1.0` or higher upstream, `v6.3` via this fork's extension). The AI can read models, modify them, and run commands. |
+| `check_diagram_layout`     | Check a diagram for overlapping node views (by `diagramId`, or the current diagram). Returns `ok`, the node count, and the overlapping view pairs with their overlap area. v6.3 extension only. |
+
+### `check_diagram_layout`
+
+Diagrams generated by this fork's `generate_diagram` are laid out on a
+deterministic grid and are checked for overlap before they are returned, so a
+freshly generated diagram is normally clean. Use this tool to verify an existing
+or hand-edited diagram:
+
+```jsonc
+// check a specific diagram
+{ "diagramId": "AAAAAAFF+qBtyKM79qY=" }
+// or the current diagram
+{}
+```
+
+```json
+{ "diagramId": "AAAAAAFF+qBtyKM79qY=", "name": "StatechartDiagram1", "type": "UMLStatechartDiagram",
+  "nodes": 4, "overlapCount": 2, "ok": false,
+  "overlaps": [ { "a": { "name": "Idle1", "type": "UMLState" },
+                  "b": { "name": "Final1", "type": "UMLFinalState" }, "area": 180 } ] }
+```
+
+Only *node* views are compared: relationship/flow/association edges may cross
+nodes, and sequence/requirement frames contain their nodes by design, so both are
+ignored by the check. Diagrams created before the layout fixes (or edited by
+hand) can still report overlaps — regenerate them to get the improved layout.
 
 ### `execute_script`
 
-The code runs in the same environment as the **Script Console** of StarUML (QuickJS):
+The code runs in the same environment as the **Script Console** of StarUML (QuickJS on `v7`/`v8`; Node's `vm` module on `v6.3`, see [v6.3 limitations](#v63-limitations)):
 
 - Globals: `app` (`app.repository`, `app.project`, `app.engine`, `app.factory`, `app.commands`, `app.selections`, `app.diagrams`, `app.dialogs`, `app.toast`, `app.preferences`, `app.metamodels`, ...), `type` (element classes such as `type.UMLClass`) and `console`.
 - The value of the last expression is returned as text. Console outputs (`console.log`, ...) are returned too.
@@ -141,15 +339,16 @@ Since scripts can change your models, review what the AI is going to run when yo
 - **Connection refused (`ECONNREFUSED`)**: StarUML is not running, or the API server is off or uses another port. Check **Preferences > API Server** in StarUML and the `--api-port` option.
 - **401 errors with StarUML `v8`**: An older version of StarUML MCP Server may be cached by npx. Use `staruml-mcp-server@latest` once or clear `~/.npm/_npx`.
 - **"User denied API access"**: You clicked **Deny** in the dialog of StarUML. Call the tool again and click **Allow**.
-- **`execute_script` fails**: `execute_script` needs StarUML `v8.1.0` or higher. Update StarUML.
+- **`execute_script` fails**: `execute_script` needs StarUML `v8.1.0` or higher upstream; on `v6.3` the bundled extension provides it (reinstall the extension if the endpoint is missing).
 
 ## Dev
 
 1. Clone this repository.
 2. Install dependencies with `npm install`.
 3. Build with `npm run build`.
-4. Update `claude_desktop_config.json` in Claude Desktop as below.
-5. Restart Claude Desktop.
+4. On StarUML `v6.3`, install the extension (`node build/index.js install`) and restart StarUML.
+5. Update `claude_desktop_config.json` in Claude Desktop as below.
+6. Restart Claude Desktop.
 
 ```json
 {
@@ -163,3 +362,12 @@ Since scripts can change your models, review what the AI is going to run when yo
 ```
 
 You can also test the tools with [MCP Inspector](https://github.com/modelcontextprotocol/inspector) by `npm run inspect` (after building).
+
+Checks (StarUML must be running with a project open for the last two):
+
+| Command | What it covers |
+| --- | --- |
+| `npm test` | 61 unit tests: HTTP routing/envelope, PNG flattening, layout checker, Mermaid parsing/layout, CLI arg parsing and `doctor` formatting |
+| `npm run e2e` | 7 Mermaid types end to end against live StarUML: generate, PNG, layout overlap, explorer scroll, one-undo-per-diagram |
+| `npm run mcp:smoke` | All 6 MCP tools over a real stdio MCP client |
+| `node build/index.js doctor` | StarUML install dir, version, extension state, API health |
