@@ -9,7 +9,7 @@
         "command": [
           "npx",
           "-y",
-          "github:Alfar0nt/staruml-mcp-server#v0.4.0",
+          "github:Alfar0nt/staruml-mcp-server#v0.4.1",
           "serve",
           "--api-port=58321"
         ],

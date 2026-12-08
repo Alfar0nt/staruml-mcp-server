@@ -1,7 +1,7 @@
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import { execFile } from "node:child_process";
+import { execFile, execFileSync } from "node:child_process";
 import { promisify } from "node:util";
 
 const execFileAsync = promisify(execFile);
@@ -12,7 +12,35 @@ export interface PathContext {
   home: string;
 }
 
-export function extensionDir(ctx: PathContext, starumlHome?: string): string {
+export function isWsl(ctx: Pick<PathContext, "platform" | "env">): boolean {
+  return ctx.platform === "linux" && Boolean(ctx.env.WSL_DISTRO_NAME || ctx.env.WSL_INTEROP || ctx.env.WSLENV);
+}
+
+export function toUnixPath(p: string): string {
+  const m = /^([A-Za-z]):\\(.*)$/.exec(p);
+  return m ? `/mnt/${m[1].toLowerCase()}/${m[2].replace(/\\/g, "/")}` : p;
+}
+
+export function toWindowsPath(p: string): string {
+  const m = /^\/mnt\/([A-Za-z])\/(.*)$/.exec(p);
+  return m ? `${m[1].toUpperCase()}:\\${m[2].replace(/\//g, "\\")}` : p;
+}
+
+// In WSL the StarUML app runs on Windows, so the extension must go to the
+// Windows user data directory, not ~/.config. Ask Windows for %APPDATA%; the
+// env seam keeps tests independent of cmd.exe.
+function wslWindowsAppData(ctx: Pick<PathContext, "env">): string | null {
+  const seam = ctx.env.STARUML_WINDOWS_APPDATA;
+  if (seam) return seam;
+  try {
+    const out = execFileSync("cmd.exe", ["/c", "echo", "%APPDATA%"], { encoding: "utf8", timeout: 5000 }).trim();
+    if (/^[A-Za-z]:\\/.test(out)) return toUnixPath(out);
+  } catch { /* cmd.exe unavailable */ }
+  return null;
+}
+
+export function extensionDir(ctx: PathContext, starumlHome?: string, overrideDir?: string): string {
+  if (overrideDir) return path.resolve(overrideDir);
   if (starumlHome) {
     const p = path.resolve(starumlHome);
     return path.join(p, "extensions", "user", "staruml-api-server");
@@ -23,6 +51,10 @@ export function extensionDir(ctx: PathContext, starumlHome?: string): string {
   }
   if (ctx.platform === "darwin") {
     return path.join(ctx.home, "Library", "Application Support", "StarUML", "extensions", "user", "staruml-api-server");
+  }
+  if (isWsl(ctx)) {
+    const appData = wslWindowsAppData(ctx);
+    if (appData) return path.join(appData, "StarUML", "extensions", "user", "staruml-api-server");
   }
   return path.join(ctx.home, ".config", "StarUML", "extensions", "user", "staruml-api-server");
 }
@@ -46,6 +78,10 @@ export function candidateExePaths(ctx: PathContext, starumlHome?: string): strin
   } else if (ctx.platform === "darwin") {
     paths.push("/Applications/StarUML.app");
   } else {
+    if (isWsl(ctx)) {
+      paths.push("/mnt/c/Program Files/StarUML/StarUML.exe");
+      paths.push("/mnt/c/Program Files (x86)/StarUML/StarUML.exe");
+    }
     paths.push(path.join(ctx.home, ".config", "StarUML"));
     paths.push("/opt/staruml");
   }
@@ -63,13 +99,15 @@ export function resolveStarumlHome(ctx: PathContext, override?: string): string 
 }
 
 export async function getExeVersion(exePath: string): Promise<string | null> {
-  if (process.platform !== "win32") return null;
   if (!exePath) return null;
+  const wsl = process.platform === "linux" && isWsl({ platform: process.platform, env: process.env });
+  if (process.platform !== "win32" && !wsl) return null;
+  const winPath = process.platform === "win32" ? exePath : toWindowsPath(exePath);
   try {
     const { stdout } = await execFileAsync("powershell.exe", [
       "-NoProfile", "-Command",
-      `(Get-Item '${exePath.replace(/'/g, "''")}').VersionInfo.FileVersion`
-    ], { timeout: 5000 });
+      `(Get-Item '${winPath.replace(/'/g, "''")}').VersionInfo.FileVersion`
+    ], { timeout: 8000 });
     const v = stdout.trim();
     return v || null;
   } catch {
@@ -119,11 +157,13 @@ export function compareExtensionFiles(repoDir: string, installedDir: string): Ex
       status.missing.push(rel);
       continue;
     }
-    // shallow compare size+mtime for speed; if differs, mark different
+    // Compare size first, then content: mtime changes on every install, so it
+    // must not be used or doctor reports every file as "different".
     try {
-      const rStat = fs.statSync(path.join(repoDir, rel));
-      const iStat = fs.statSync(inst);
-      if (rStat.size !== iStat.size || rStat.mtimeMs !== iStat.mtimeMs) {
+      const rPath = path.join(repoDir, rel);
+      if (fs.statSync(rPath).size !== fs.statSync(inst).size) {
+        status.different.push(rel);
+      } else if (!fs.readFileSync(rPath).equals(fs.readFileSync(inst))) {
         status.different.push(rel);
       }
     } catch {

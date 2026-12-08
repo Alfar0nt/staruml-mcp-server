@@ -75,3 +75,5 @@
 - `vm.runInNewContext` mengisolasi deklarasi global, **bukan** sandbox keamanan atau efek samping `app`.
 - Saat memindahkan sesi worker Herdr ke worktree, gunakan `opencode.session.move` (bukan sekadar `cd`); sediakan `node_modules` (symlink) dan regenerate `build/` sebelum verifikasi.
 - `get_diagram_image_by_id` mengembalikan image content block; memanggilnya dari Code Mode berarti hasil JS bisa `null` sementara gambar tetap ter-render.
+- **WSL + StarUML Windows:** StarUML berjalan di Windows, jadi extension harus masuk `%APPDATA%\StarUML\...`, bukan `~/.config/StarUML`. Deteksi WSL via env (`WSL_DISTRO_NAME`/`WSL_INTEROP`/`WSLENV`) atau `/proc/version`, ambil `%APPDATA%` lewat `cmd.exe /c echo %APPDATA%`, konversi path `C:\` → `/mnt/c/`. Seam env `STARUML_WINDOWS_APPDATA` untuk test; `--extension-dir=DIR` untuk override manual.
+- Bandingkan file extension dengan **isi** (size lalu byte-compare), bukan `mtime`; setiap install menulis ulang mtime sehingga `doctor` melaporkan semua file "different".

@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import path from "node:path";
 import {
   parseArgs,
   CliError,
@@ -7,6 +8,7 @@ import {
   verdictFor,
   formatDoctorReport,
 } from "../../src/cli.ts";
+import { extensionDir, isWsl, toUnixPath, toWindowsPath } from "../../src/staruml-detect.ts";
 
 test("defaults to serve on port 58321", () => {
   const o = parseArgs([]);
@@ -34,6 +36,32 @@ test("port forms", () => {
   assert.throws(() => parseArgs(["--api-port=65536"]), CliError);
   assert.throws(() => parseArgs(["--api-port=abc"]), CliError);
   assert.throws(() => parseArgs(["--api-port"]), CliError);
+});
+
+test("extension-dir option", () => {
+  assert.equal(parseArgs(["--extension-dir=/x/y"]).extensionDir, "/x/y");
+  assert.equal(parseArgs(["install", "--extension-dir", "/a/b"]).extensionDir, "/a/b");
+});
+
+test("WSL installs to the Windows AppData extension dir", () => {
+  const ctx = {
+    platform: "linux",
+    env: { WSL_DISTRO_NAME: "Debian", STARUML_WINDOWS_APPDATA: "/mnt/c/Users/u/AppData/Roaming" },
+    home: "/home/u",
+  };
+  assert.equal(isWsl(ctx), true);
+  assert.equal(
+    extensionDir(ctx),
+    path.join("/mnt/c/Users/u/AppData/Roaming", "StarUML", "extensions", "user", "staruml-api-server")
+  );
+  assert.match(extensionDir({ platform: "linux", env: {}, home: "/home/u" }), /\.config\/StarUML/);
+  assert.equal(extensionDir(ctx, undefined, "/custom/dir"), "/custom/dir");
+});
+
+test("windows <-> wsl path helpers", () => {
+  assert.equal(toUnixPath("C:\\Users\\u\\AppData\\Roaming"), "/mnt/c/Users/u/AppData/Roaming");
+  assert.equal(toWindowsPath("/mnt/c/Program Files/StarUML/StarUML.exe"), "C:\\Program Files\\StarUML\\StarUML.exe");
+  assert.equal(toUnixPath("/already/unix"), "/already/unix");
 });
 
 test("log/staruml/debug options", () => {

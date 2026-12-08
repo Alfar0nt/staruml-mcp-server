@@ -22,7 +22,7 @@ param(
 )
 
 $ErrorActionPreference = "Stop"
-$Tag = "v0.4.0"
+$Tag = "v0.4.1"
 $Package = "github:Alfar0nt/staruml-mcp-server#$Tag"
 
 function Say([string]$Text, [ConsoleColor]$Color = "Cyan") {

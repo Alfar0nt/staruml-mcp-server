@@ -25,6 +25,7 @@ export function parseArgs(argv) {
         debug: false,
         logFile: undefined,
         starumlHome: undefined,
+        extensionDir: undefined,
         command: "serve"
     };
     let positional = null;
@@ -74,6 +75,14 @@ export function parseArgs(argv) {
         }
         if (a === "--staruml-home") {
             opts.starumlHome = raw[++i];
+            continue;
+        }
+        if (a.startsWith("--extension-dir=")) {
+            opts.extensionDir = a.split("=")[1];
+            continue;
+        }
+        if (a === "--extension-dir") {
+            opts.extensionDir = raw[++i];
             continue;
         }
         if (!a.startsWith("-")) {
@@ -132,6 +141,7 @@ Options:
   --log-file=PATH      Log file path (default %TEMP%/staruml-mcp-server.log on Windows, /tmp/staruml-mcp-server.log on Unix)
   --debug              Enable debug logging of API requests (to stderr and log file)
   --staruml-home=DIR   Override StarUML installation directory
+  --extension-dir=DIR  Override the user extension directory (auto-detects WSL -> Windows %APPDATA%)
 
 Examples:
   staruml-mcp-server --help
@@ -200,7 +210,7 @@ async function gatherDoctor(opts) {
         env: process.env,
         home: os.homedir()
     };
-    const extensionDirPath = extensionDir(ctx, opts.starumlHome);
+    const extensionDirPath = extensionDir(ctx, opts.starumlHome, opts.extensionDir);
     const home = resolveStarumlHome(ctx, opts.starumlHome);
     const exeVersion = home ? await getExeVersion(home) : null;
     const extStatus = compareExtensionFiles(extensionSourceDir(), extensionDirPath);
@@ -231,7 +241,7 @@ async function runInstall(opts) {
         process.exit(1);
     }
     const ctx = { platform: process.platform, env: process.env, home: os.homedir() };
-    const dest = extensionDir(ctx, opts.starumlHome);
+    const dest = extensionDir(ctx, opts.starumlHome, opts.extensionDir);
     try {
         fs.mkdirSync(dest, { recursive: true });
     }
