@@ -6,6 +6,23 @@ import { JsonRpcErrorCode } from "./response.js";
 import { apiWithDebug, setApiDebug } from "./utils.js";
 import { formatLayoutReport } from "./layout.js";
 import packageJson from "../package.json" with { type: "json" };
+// Schema for execute_script. Keys are optional and never defaulted here: the
+// extension applies its own defaults, and unset options must stay out of the
+// request body (v7/v8 servers may reject unknown fields).
+export const executeScriptSchema = {
+    code: z.string().describe("JavaScript code to execute."),
+    isolated: z
+        .boolean()
+        .optional()
+        .describe("Run each call in a fresh VM context, so `let`/`const` may be redeclared (default false keeps one persistent context, matching the Script Console)."),
+    timeoutMs: z
+        .number()
+        .int()
+        .min(100)
+        .max(30000)
+        .optional()
+        .describe("Synchronous execution limit in milliseconds (100–30000, default 5000). Does not extend the HTTP request timeout; top-level `await`, `require()`, timers and file access stay unavailable."),
+};
 export async function startMcpServer(apiPort, opts = {}) {
     setApiDebug(Boolean(opts.debug));
     const NAME = "staruml-mcp-server";
@@ -69,15 +86,19 @@ export async function startMcpServer(apiPort, opts = {}) {
     server.tool("execute_script", `Execute JavaScript code in StarUML and get the result of the evaluation.
 The code is evaluated as global code in the Script Console of StarUML (QuickJS on v7/v8, Node's vm module on v6.3), and the value of the last expression is returned as text (strings are quoted). Use JSON.stringify() to get structured data.
 Available globals: \`app\` (app.repository, app.project, app.engine, app.factory, app.commands, app.selections, app.diagrams, app.dialogs, app.toast, app.preferences, app.metamodels, ...), \`type\` (element classes such as type.UMLClass) and \`console\` (outputs are returned too).
-Global variables are kept between executions. Top-level \`await\`, \`require()\`, timers, Node.js APIs and file access are not available.
+By default global variables are kept between executions. Set \`isolated: true\` to run each call in a fresh context where \`let\`/\`const\` can be redeclared.
+\`timeoutMs\` (100–30000, default 5000) bounds synchronous execution only; there is no top-level \`await\`, \`require()\`, timers, Node.js APIs or file access.
 Modify models with app.engine, app.factory or app.repository's OperationBuilder (assigning fields directly skips Undo).
 Examples: \`app.repository.select("@UMLClass").map(c => c.name)\`, \`app.factory.createModel({ id: "UMLClass", parent: app.project.getProject() }).name\`.
-API reference: https://docs.staruml.io/developing-extensions/scripting-api/ (v8 or higher; the v6.3 extension exposes the same app API subset)`, {
-        code: z.string().describe("JavaScript code to execute."),
-    }, async ({ code }) => {
+API reference: https://docs.staruml.io/developing-extensions/scripting-api/ (v8 or higher; the v6.3 extension exposes the same app API subset)`, executeScriptSchema, async ({ code, isolated, timeoutMs }) => {
         let data;
         try {
-            data = await apiWithDebug(apiPort, "/execute_script", { code });
+            const args = { code };
+            if (isolated !== undefined)
+                args.isolated = isolated;
+            if (timeoutMs !== undefined)
+                args.timeoutMs = timeoutMs;
+            data = await apiWithDebug(apiPort, "/execute_script", args);
         }
         catch (error) {
             return response.error(JsonRpcErrorCode.InternalError, `Failed to execute script: ${error instanceof Error ? error.message : String(error)}`);

@@ -225,3 +225,25 @@ node --test 'test/mermaid/*.test.mjs'
 (7 test baru `state-layout.test.mjs`: initial-only, final-only, keduanya, push-down MARGIN, nested region, determinisme, 40 state/50 transisi — semuanya assert 0 overlap.)
 
 Catatan E2E: server live `127.0.0.1:58321` masih menjalankan salinan extension di AppData (build sebelum fix ini), jadi diagnostik `/execute_script` di sesi ini masih mereproduksi bug lama (30x6 dan 24x24 — sama dengan laporan). Setelah Planner sync AppData + reload, jalankan ulang; perkiraan 0 overlap karena jumlah view dan slot layout identik (3 dan 7 view).
+
+## F6.2 — execute_script opts + S-14 handshake (milestone)
+
+Status: **selesai**, verifikasi hijau. Hanya 3 file:
+- `src/mcp-server.ts` — `executeScriptSchema` (diekspor, dipakai `server.tool`): `isolated`/`timeoutMs` **`.optional()` tanpa `.default()`**; body dibangun kondisional (key tak diisi → tidak dikirim; aman untuk v7/v8 yang bisa menolak field asing). `timeoutMs` = `z.number().int().min(100).max(30000)` (tolak di luar range, bukan clamp senyap; extension tetap clamp sebagai defense). Deskripsi tool diperbarui: isolasi konteks vm, default 5000, clamp, dan caveat sync-only (tanpa `await`/`require`/timer/file), plus `timeoutMs` tidak memperpanjang timeout HTTP.
+- `src/utils.ts` — `probe()` `GET /` sekali per cold start (`PROBE_TIMEOUT_MS=1500`, auth-free); `TOKEN_TIMEOUT_MS=30000` (v7/v8 dialog user); `API_TIMEOUT_MS=120000` **tetap** untuk data call + seam env `STARUML_API_TIMEOUT_MS`; `timeoutOr(err,slug,ms)` pakai ms aktual (pesan `...ms`); retry maks 2 (250/1000 ms + jitter 0–100) **hanya** `ECONNREFUSED/ECONNRESET/EHOSTUNREACH/ENETUNREACH` — timeout tidak di-retry (dialog token), data call tidak di-retry (hanya refresh token sekali saat 401, aman karena request tak dieksekusi); `tokenRequest` single-flight dipertahankan; `_resetApiToken()` test-only; pesan actionable (`not reachable ... run staruml-mcp-server doctor` / `not responding within 1500ms ... modal dialog`).
+- `test/cli/utils.test.mjs` — 12 test T1–T12, mock `127.0.0.1:0` (port 58321 tak pernah disentuh), `beforeEach`/`afterEach` reset token + `STARUML_API_TIMEOUT_MS`, tanpa StarUML.
+
+S-14 (bukti deterministik, bukan live):
+- T4 (server terima koneksi, tak pernah balas): gagal **~1517 ms** dengan "not responding within 1500ms" — kode lama menggantung 120 s. Ini mereproduksi kelas kegagalan S-14 di level klien.
+- T5 (tidak ada listener): **~1339 ms** (3 percobaan probe) → "not reachable ... doctor".
+- T12: probe kena `ECONNRESET` → retry tepat sekali, sukses.
+- Interpretasi: extension v6.3 membalas `/request_api_token` 404 instan, jadi 120 s = renderer stall (startup/modal/GC), bukan handshake token. Perbaikan tidak menghilangkan stall StarUML, tapi memangkas worst-case dari 120 s ke ~1.5–3 s + pesan yang bisa ditindak. Live StarUML tidak dijalankan/diuji (tidak mengganggu sesi user); verifikasi live `isolated`/`timeoutMs` tetap milik Planner (butuh extension W1 terpasang).
+
+Bukti:
+```
+node --import tsx --test test/cli/utils.test.mjs   → tests 12, pass 12, fail 0
+node --import tsx --test test/cli/*.test.mjs      → tests 21, pass 21, fail 0
+npm run build (tsc)                               → hijau (artefak build/ dikembalikan agar scope tetap 3 file)
+```
+
+Catatan: `build/` sempat teregenerasi oleh `npm run build` lalu di-`git checkout` supaya diff worker hanya 3 file; Planner menjalankan build ulang saat integrasi. Tidak ada commit/push. Tidak menyentuh `extension/**`, `.ai/*` spec, docs, README, audit, LESSONS.

@@ -80,3 +80,10 @@ Block milik Worker 1. Planner-only file? Tidak: Worker 1 menulis di sini. Worker
 - Tests: `test/server/png-flatten.test.mjs` (7 tests: RGBA→RGB composite incl. alpha 0/128/255, filters 1–4, unchanged for color types 0/2/3, 16-bit, interlaced, corrupt/truncated, deterministic, 800×600 < 1 s). `test/server/endpoints.test.mjs` updated to the new export. `npm test`: 52/52 server+mermaid, 9/9 CLI, 0 fail. `npm run build`: clean.
 - E2E (`npm run e2e`, window not focused): run 1 6896 ms, run 2 7788 ms, both `all checks passed` (`get_diagram_image_by_id` ~20 ms per diagram; PNGs reported `ct=2 minAlpha=255`). Earlier flaky runs were e2e bookkeeping (stale `.at(-1)`), not image latency.
 - Not done here: no AppData sync, no StarUML restart, no git commit/push.
+
+## F6.1 — execute_script isolated/timeout
+- status: implemented; tests pass; no live StarUML verification.
+- `extension/lib/script-runner.js`: default context remains persistent; `isolated:true` uses a fresh `vm.runInNewContext`; per-call closure console capture; timeout invalid→5000, finite clamped `[100, 30000]`; `settleExplorer` remains best-effort in `finally`.
+- `extension/lib/endpoints.js`: forwards `isolated`/`timeoutMs`; rejects non-boolean `isolated` and non-number `timeoutMs` with HTTP 400.
+- `test/server/script-runner.test.mjs`: 7 tests cover persistence/redeclare, isolated global non-leak, sync timeout/output/follow-up call, timeout normalization bounds/invalid, reentrant console isolation, settle behavior, endpoint forwarding/validation.
+- Verification: `node --test test/server/script-runner.test.mjs` — 7/7; `node --test test/server/*.test.mjs test/mermaid/*.test.mjs` — 59/59; `git diff --check` clean. No commit/push.

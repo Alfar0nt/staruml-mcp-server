@@ -75,3 +75,15 @@ F2a/F2b + fix sequence `_parent` selesai, test 15/15 (lihat `.ai/status/worker-2
 - Artefak recon/uji di `/tmp/opencode` dihapus (extract asar v6.3, deb v8, stress-w1/w2, probe script).
 - Regression test di repo DIPERTAHANKAN (`test/`, `scripts/e2e.mjs`, `scripts/mcp-smoke.mjs`).
 - Verifikasi akhir: `npm test` 61/61, `npm run e2e` all checks passed, `npm run mcp:smoke` 6 tool OK, `npm run build` hijau.
+
+## F6 — Tindak lanjut audit MCP (2026-12-08)
+- Scope disetujui user: fix repo-owned + dokumentasi native; PDF di-skip; S-2 persistent + opsi `isolated`; S-5/S-9 non-bug; S-14 repro; acuan 6.3.1 (app.asar), 6.3.4 peringatan.
+- 2 worktree: `wt-w1-audit` (`worker/1-audit-core`), `wt-w2-audit` (`worker/2-mcp-client`); sesi worker dipindah via `opencode.session.move`.
+- Kode: `extension/lib/script-runner.js` (isolated, timeoutMs, console closure), `extension/lib/endpoints.js` (forward + validasi), `src/mcp-server.ts` (schema optional, omit-by-default), `src/utils.ts` (preflight 1.5 s, timeout terpisah, retry hanya error koneksi, pesan actionable).
+- Test baru: `test/server/script-runner.test.mjs` (7), `test/cli/utils.test.mjs` (12).
+- Verifikasi: `npm test` 80/80 (59 server/mermaid + 21 CLI); `npm run build` hijau; `git diff --check` bersih.
+- S-14: bukti deterministik T4 (~1517 ms "not responding") + T5 (~1339 ms "not reachable ... doctor"); live tidak dijalankan agar sesi user tidak terganggu.
+- Docs: `MCP-STARUML-AUDIT.md` (resolusi), `README.md` (limitations/troubleshooting/execute_script), `LESSONS.md`, `.ai/TRD.md` + `.ai/DESIGN.md` (timeout 2000→5000 + opsi).
+- **Live verified (2026-12-08)**: extension disalin ke AppData + StarUML restart. `npm run e2e` all checks passed (7 jenis, PNG opaque, 0 overlap, undo/redo); `npm run mcp:smoke` 7/7; live `isolated:true` redeclare `const` OK; persistent default tetap bentrok (by design); `timeoutMs:7000` busy 6 s OK; `isolated:"true"` → 400. Diagram uji dibersihkan (12→4; hanya ID baru).
+- Worktree `wt-w1-audit`/`wt-w2-audit` deregistered + branch `worker/1-audit-core`/`worker/2-mcp-client` dihapus. Dua direktori kosong masih terkunci cwd proses worker; bisa dihapus setelah worker di-restart.
+- Installed extension = `extension/` (identik). **Commit lokal + tag `v0.4.0`; belum push.**

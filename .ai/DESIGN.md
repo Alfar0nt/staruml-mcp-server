@@ -57,7 +57,7 @@ exports.executeScript = async (args) => ({result, error, output})
 - Jangan destructure `app`/`type` di top-level; ambil dari argumen (agar `parse.js` bisa dites di Node polos).
 
 ## execute_script
-- 1 `vm.Context` persisten; console capture per call; `timeout: 2000`.
+- 1 `vm.Context` persisten (default); `isolated:true` → `vm.runInNewContext` per call; console capture closure per call; `timeoutMs` default 5000, clamp `[100, 30000]`.
 - Inject `app`, `type`, `console`. Tidak ada `require`/`process`/timer.
 - Format result: string→`JSON.stringify`, lain→`util.inspect`, `undefined`→`"undefined"`.
 

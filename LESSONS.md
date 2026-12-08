@@ -66,3 +66,12 @@
 ## 2026-12-07 — `gh release` di repo dengan dua remote
 - Repo punya `origin` (fork) dan `upstream`; `gh` menebak repo dari remote dan memilih **upstream** → `gh release create v0.3.0` gagal (`tag doesn't exist in staruml/staruml-mcp-server`). Selalu pakai `-R <owner>/<repo>` untuk operasi release, atau `gh repo set-default`.
 - `--verify-tag` mencegah rilis tanpa tag; tag lokal harus sudah di-push ke remote yang benar.
+
+## 2026-12-08 — Triage audit MCP fork v6.3
+- `get_diagram_image_by_id` dilaporkan "sukses = `null`", ternyata **bukan bug server**: endpoint mengembalikan MCP image content block (PNG opaque). `null` yang terlihat di OpenCode Code Mode adalah artefak rendering klien. Probe balik dulu sebelum menambal berdasarkan tampilan tool result.
+- `execute_script` v6.3 memakai `vm` persisten (parity Script Console v8): `const`/`let` bentrok antar-call adalah **default yang disengaja**, bukan bug. Perbaikan yang benar = opsi `isolated` + `timeoutMs`, bukan mengubah default.
+- S-14 (120 s di `/request_api_token`): endpoint v6.3 membalas 404 instan, jadi timeout berarti **renderer StarUML stall** (startup/modal/GC). Jangan retry timeout (v7/v8 bisa membuka dialog token ganda; data call bisa double-execute); retry hanya error koneksi, plus preflight `GET /` 1.5 s + pesan actionable.
+- Opsi baru pada body API harus **omit-by-default** (zod `.optional()` tanpa `.default()`) supaya v7/v8 yang menolak field asing tidak rusak.
+- `vm.runInNewContext` mengisolasi deklarasi global, **bukan** sandbox keamanan atau efek samping `app`.
+- Saat memindahkan sesi worker Herdr ke worktree, gunakan `opencode.session.move` (bukan sekadar `cd`); sediakan `node_modules` (symlink) dan regenerate `build/` sebelum verifikasi.
+- `get_diagram_image_by_id` mengembalikan image content block; memanggilnya dari Code Mode berarti hasil JS bisa `null` sementara gambar tetap ter-render.

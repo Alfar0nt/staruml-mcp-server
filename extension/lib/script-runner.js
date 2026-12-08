@@ -4,38 +4,40 @@ const vm = require('vm')
 const util = require('util')
 
 let context = null
-let currentOutput = null
 
 function formatConsoleValue (value) {
   return typeof value === 'string' ? value : util.inspect(value, { depth: 4 })
 }
 
-function captureConsole (level) {
-  return (...args) => {
-    if (currentOutput) {
-      currentOutput.push({
-        level,
-        message: args.map(formatConsoleValue).join(' ')
-      })
-    }
+function createConsole (output) {
+  let active = true
+  const capture = (level) => (...args) => {
+    if (active) output.push({ level, message: args.map(formatConsoleValue).join(' ') })
+  }
+  return {
+    value: {
+      log: capture('log'),
+      info: capture('info'),
+      warn: capture('warn'),
+      error: capture('error')
+    },
+    close: () => { active = false }
   }
 }
 
-function getContext (app, type) {
-  if (!context) {
-    const sandbox = {
-      app,
-      type,
-      console: {
-        log: captureConsole('log'),
-        info: captureConsole('info'),
-        warn: captureConsole('warn'),
-        error: captureConsole('error')
-      }
-    }
-    context = vm.createContext(sandbox)
+function getContext (app, type, consoleObject) {
+  if (!context) context = vm.createContext({ app, type, console: consoleObject })
+  else {
+    context.app = app
+    context.type = type
+    context.console = consoleObject
   }
   return context
+}
+
+function normalizeTimeoutMs (timeoutMs) {
+  if (typeof timeoutMs !== 'number' || !Number.isFinite(timeoutMs)) return 5000
+  return Math.min(30000, Math.max(100, Math.trunc(timeoutMs)))
 }
 
 function formatResult (value) {
@@ -55,11 +57,14 @@ function settleExplorer (app) {
   }
 }
 
-function executeScript (code, app, type) {
+function executeScript (code, app, type, { isolated = false, timeoutMs = 5000 } = {}) {
   const output = []
-  currentOutput = output
+  const capturedConsole = createConsole(output)
   try {
-    const result = vm.runInContext(code, getContext(app, type), { timeout: 5000 })
+    const options = { timeout: normalizeTimeoutMs(timeoutMs) }
+    const result = isolated
+      ? vm.runInNewContext(code, { app, type, console: capturedConsole.value }, options)
+      : vm.runInContext(code, getContext(app, type, capturedConsole.value), options)
     return { result: formatResult(result), error: null, output }
   } catch (error) {
     return {
@@ -68,9 +73,10 @@ function executeScript (code, app, type) {
       output
     }
   } finally {
-    currentOutput = null
+    capturedConsole.close()
     settleExplorer(app)
   }
 }
 
 exports.executeScript = executeScript
+exports._normalizeTimeoutMs = normalizeTimeoutMs

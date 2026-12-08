@@ -96,6 +96,45 @@ Temuan stress: hanya `stateDiagram` punya view bertumpuk (pseudo-state Initial/F
 - [x] F5.11 `generate_diagram` mengembalikan `{id,type,name}`; e2e memakai diff ID (bukan `.at(-1)`).
 - **DoD F5**: `/help` menyatakan dukungan **StarUML 6.3.1** (versi lain tak bergaransi) + daftar tool; `doctor` melaporkan direktori+versi StarUML, status ekstensi, dan health API; `install` menyalin ekstensi ke direktori user yang benar; `check_diagram_layout` → 0 overlap untuk ketujuh jenis diagram; `npm test`, `npm run e2e`, `npm run mcp:smoke` hijau; no commit/push.
 
+### F6 — Tindak lanjut audit MCP (repo-owned + dokumentasi native)
+Konteks: `MCP-STARUML-AUDIT.md` (2026-12-08). Keputusan user:
+- Kerjakan **temuan repo-owned** saja + dokumentasikan temuan native StarUML.
+- **PDF (S-1) di-skip** (bukan requirement).
+- S-2: persistence **dipertahankan** (parity Script Console v8) + opsi `isolated` + param `timeoutMs`.
+- S-5 & S-9 = **non-bug** (S-5 terbukti: server balikin image block; `null` = artefak render Code Mode).
+- S-14: **repro dulu**, lalu tambal bila terbukti.
+- Acuan versi: **6.3.1 (app.asar)**; runtime 6.3.4 hanya peringatan (perilaku `doctor` sekarang).
+- Native (S-3,4,6,7,8,10,12,13,15): didokumentasikan sebagai batasan scripting StarUML, bukan dikode.
+
+### Kontrak beku `/execute_script` (revisi pasca-kritik W1/W2)
+Request `{code, isolated?: boolean, timeoutMs?: number}` → `{result, error, output}`.
+- **Omit-by-default**: klien (zod) TIDAK mengirim `isolated`/`timeoutMs` bila user tidak memberi (kompatibel v7/v8 yang mungkin menolak field asing). Pakai `.optional()` **tanpa** `.default()`; susun body kondisional.
+- **Validasi berlapis**: zod menolak di luar range (fail fast, pesan MCP jelas); extension clamp sebagai defense untuk klien non-MCP (`curl`).
+- **Kebijakan nilai**: range `[100, 30000]` ms; `undefined` → `5000`; non-finite/di luar clamp ke batas. `timeoutMs` = batas JS **sinkron** `vm`, bukan batas HTTP, tidak membatalkan async.
+- **`isolated:false` (default)**: context persisten (parity Script Console v8); `let`/`const` boleh bentrok.
+- **`isolated:true`**: context `vm` baru per panggilan; `let`/`const` boleh dideklarasi ulang. **Bukan sandbox keamanan** (akses `app` penuh); tak dikenal di v7/v8.
+- **Console per-call berbasis closure** (bukan state global `currentOutput`) agar output dua panggilan paralel tidak tercampur. Bentuk respons tidak berubah.
+
+- [x] F6.1 (W1) `extension/lib/script-runner.js`: `executeScript(code, app, type, { isolated = false, timeoutMs = 5000 } = {})`; `isolated` → `vm.runInNewContext` (sandbox `{app,type,console}` sama), default persisten; console capture closure per-call; normalize timeout (finite → clamp `[100,30000]`, invalid → `5000`); `settleExplorer(app)` tetap di `finally` (best-effort, tak menutupi error utama). `extension/lib/endpoints.js` meneruskan `args.isolated`/`args.timeoutMs` + validasi tipe.
+- [x] F6.1b (W1) `test/server/script-runner.test.mjs`: persistent const bentrok vs isolated const ok; global isolated tak bocor ke call berikut/persistent; `timeoutMs` memicu timeout loop sinkron + output pra-error tetap ada + call berikut tetap jalan; clamp min (0/negatif/<100) & max (>30000) + batas tepat 100/30000 (uji normalizer langsung, tanpa delay panjang); invalid → 5000; console per-call terpisah; `settleExplorer` 1× pada sukses/throw/timeout + aman bila explorer hilang.
+- [x] F6.2 (W2) `src/mcp-server.ts`: schema execute_script + `isolated: z.boolean().optional()`, `timeoutMs: z.number().int().min(100).max(30000).optional()` (zod 3.22.4 — `.int()`, bukan `z.int()`); body kondisional (omit bila undefined); update deskripsi (isolated, clamp, default 5000, caveat sync-only/not-sandbox). `src/utils.ts`: preflight `GET /` sekali saat cold (`PROBE_TIMEOUT_MS=1500`, hanya bila `apiToken===undefined`); timeout terpisah (`TOKEN_TIMEOUT_MS=30000`, `API_TIMEOUT_MS=120000` tetap); `timeoutOr(err, slug, ms)` pakai ms aktual; retry maks 2 + backoff 250ms→1000ms (+jitter) HANYA error koneksi (`ECONNREFUSED`/`ECONNRESET`), TIDAK untuk timeout token; TIDAK retry data call (efek samping) — refresh sekali saat `401` (aman); pertahankan single-flight `tokenRequest`; pesan actionable ("not reachable … run doctor" / "not responding … busy renderer/modal"); export `_resetApiToken()` (test-only) + seam env `STARUML_API_TIMEOUT_MS`.
+- [x] F6.2b (W2) `test/cli/utils.test.mjs` (port `0`, tanpa StarUML): T1 token 404 no-auth; T2 token 200 → `Authorization`; T3 single-flight; T4 koneksi tak pernah balas → gagal <3s pesan "not responding" (bukan 120s); T5 port tertutup → "not reachable" + doctor; T6 401→refresh 1×; T7 envelope gagal bawa error+slug; T8 tanpa opsi → body hanya `{code}`; T9 dengan opsi → diteruskan apa adanya; T10 zod tolak 50/40000/1.5, terima 100/30000; T11 pesan timeout memuat ms aktual; T12 retry koneksi terbatas. `beforeEach` `_resetApiToken()`.
+- [x] F6.3 (Planner) Integrasi + verifikasi: merge W1+W2; `npm run build`; `npm test`; `npm run e2e`; `npm run mcp:smoke` (spawn `build/index.js` lokal → `opencode.jsonc` tak diubah). Live: `curl /execute_script {isolated:true}` redeclare `const` sukses; `timeoutMs:7000` membuktikan batas naik (>5000). **Status: `npm test` 80/80, build hijau; `e2e` all checks passed; `mcp:smoke` 7/7; live isolated 1→2 OK, persistent tetap bentrok, `timeoutMs:7000` busy 6 s OK, `isolated:"true"` 400. Diagram uji dibersihkan (12→4).**
+- [x] F6.4 (Planner) Dokumentasi: `MCP-STARUML-AUDIT.md` (S-1 skip + alasan; S-2/S-11 resolved; S-5/S-9 non-bug; S-14 akar masalah = stall renderer/transport, bukan handshake token, + mitigasi + status repro), `README.md` §v6.3 limitations/troubleshooting (PDF tak didukung; `isolated`/`timeoutMs` + caveat; native S-3,4,6,7,8,10,12,13,15), `LESSONS.md`, sinkronkan `.ai/TRD.md` / `.ai/DESIGN.md` yang masih menyebut timeout 2000 ms. Acuan versi 6.3.1 (app.asar); 6.3.4 hanya peringatan.
+- **DoD F6 (terpenuhi, live 2026-12-08)**: `node --test test/server/script-runner.test.mjs` + `node --import tsx --test test/cli/utils.test.mjs` hijau **tanpa StarUML**; assert payload omit-by-default; `npm test`/`npm run build` hijau; `npm run e2e` + `npm run mcp:smoke` hijau; live `isolated:true` izinkan redeclare `const` + `timeoutMs:7000` naikkan batas; S-14 bukti repro deterministik (T4/T5) + status live (time-box 20 cold start/30 menit → "tak tereproduksi" bila habis) + mitigasi terpasang; README/audit akurat; no commit/push.
+
+## Worker 1 — F6 block
+- Worktree `/mnt/d/github-repo/wt-w1-audit`, branch `worker/1-audit-core`.
+- Scope: `extension/lib/script-runner.js`, `extension/lib/endpoints.js`, `test/server/script-runner.test.mjs`.
+- Larangan: `src/**`, `extension/lib/mermaid/**`, `extension/main.js`, `extension/lib/server.js`, `.ai/*`, `docs/*`, `README.md`, `MCP-STARUML-AUDIT.md`, `LESSONS.md`.
+- Lapor: append `.ai/status/worker-1.md` (repo utama) + ringkas di pane.
+
+## Worker 2 — F6 block
+- Worktree `/mnt/d/github-repo/wt-w2-audit`, branch `worker/2-mcp-client`.
+- Scope: `src/mcp-server.ts`, `src/utils.ts`, `test/cli/utils.test.mjs`.
+- Larangan: `extension/**`, `.ai/*`, `docs/*`, `README.md`, `MCP-STARUML-AUDIT.md`, `LESSONS.md`.
+- Lapor: append `.ai/status/worker-2.md` (repo utama) + ringkas di pane.
+
 ## Open questions (verifikasi saat E2E)
 - Bentuk `data` respons `/generate_diagram` di v8 asli.
 - `app.diagrams.getHiddenEditor()` tersedia saat generate (bukan init).

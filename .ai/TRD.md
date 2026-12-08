@@ -63,8 +63,8 @@ test/
 - `get_diagram_image_by_id`: `require(path.join(app.getAppPath(),'src','engine','diagram-export.js'))` → `getImageData(diagram,'image/png')`. Modul butuh `document`/`window` → renderer saja. Fallback hanya bila require terbukti gagal (jangan preemptif).
 
 ### script-runner.js
-- `vm.createContext` **persisten** per sesi; inject `app`,`type`,`console` (log/info/warn/error → output; reset tiap call). Intrinsics vm otomatis.
-- `vm.runInContext(code, ctx, {timeout: 2000})`.
+- `vm.createContext` **persisten** per sesi (default); `isolated:true` → `vm.runInNewContext` per call. Inject `app`,`type`,`console` (log/info/warn/error → output; closure per call). Intrinsics vm otomatis.
+- `vm.runInContext(code, ctx, {timeout: timeoutMs})`; `timeoutMs` default 5000, clamp `[100, 30000]`, invalid → 5000 (batas JS sinkron).
 - Format: string → `JSON.stringify`; lain → `util.inspect(v,{depth:4})`; `undefined` → `"undefined"`. `error` = message+stack; `result=null` bila error.
 - Catatan: bukan sandbox (akses `app` penuh); timeout hanya membatasi JS sinkron; tanpa top-level await/require/timer; bukan QuickJS identik. Dokumentasikan.
 

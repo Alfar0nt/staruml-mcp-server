@@ -70,7 +70,16 @@ function createHandlers (app, options = {}) {
       if (!args || typeof args.code !== 'string') {
         throw httpError(400, 'code is required')
       }
-      return scriptRunner.executeScript(args.code, app, app.type || global.type)
+      if (args.isolated !== undefined && typeof args.isolated !== 'boolean') {
+        throw httpError(400, 'isolated must be a boolean')
+      }
+      if (args.timeoutMs !== undefined && typeof args.timeoutMs !== 'number') {
+        throw httpError(400, 'timeoutMs must be a number')
+      }
+      return scriptRunner.executeScript(args.code, app, app.type || global.type, {
+        isolated: args.isolated,
+        timeoutMs: args.timeoutMs
+      })
     },
     '/check_diagram_layout': async (args) => {
       if (!args || typeof args.diagramId !== 'string' || args.diagramId.length === 0) {

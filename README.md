@@ -269,7 +269,22 @@ MCP client configs keep working.
 - `execute_script` runs on Node's `vm` module, not QuickJS. It is **not a
   security sandbox**: scripts get the same `app` access as the Script Console.
   Top-level `await`, `require()`, timers, and file access are unavailable.
-  Scripts time out after 5 s.
+  - Default context is **persistent** (`let`/`const` collide across calls, like
+    the Script Console). Pass `isolated: true` for a fresh context per call.
+  - `timeoutMs` (100–30000, default 5000) bounds synchronous execution only.
+  - `isolated`/`timeoutMs` are v6.3-extension options; `v7`/`v8` ignore or
+    reject them.
+- **PDF export is not supported** on v6.3: `DiagramExport` is not reachable from
+  scripts and the built-in `cli:pdf` path quits StarUML. Use PNG
+  (`get_diagram_image_by_id`) or export from the StarUML UI.
+- Native StarUML scripting sharp edges (not fork bugs; documented as workarounds):
+  `createModelAndView` can return `null` silently on a bad id or missing
+  `parent`; `createDiagram` ignores `"model-init".name` (set `name` afterwards);
+  `engine.deleteElements(models, views)` needs two arrays; `app.repository.select()`
+  takes one type per call and supertype selectors like `@UMLDiagramView` can
+  return `0`; new views may not appear in `getViewsOf()` until the document is
+  serialized; view geometry uses different names (`left/top/width/height` vs
+  `x1/y1/x2/y2`).
 - No API token/authorization on v6.3 (the MCP server treats the missing token
   endpoint as "no auth needed"). The server binds `127.0.0.1` only and rejects
   requests that carry a browser `Origin` header.
@@ -285,6 +300,9 @@ MCP client configs keep working.
 | Extension not loaded | Open **Debug > Show DevTools**, look for `[api-server]` errors, restart StarUML after copying the folder. |
 | Port already in use | Another StarUML window owns `58321`, or another process does: `netstat -ano | findstr 58321`. |
 | Diagram not generated / error 400 | Unsupported Mermaid header, or more than 200 nodes. |
+| `StarUML API server not reachable ... run doctor` | StarUML not running, extension failed to load, or wrong `--api-port`. |
+| `StarUML is not responding within 1500ms ...` | Renderer busy or a modal dialog is open. Close it and retry; this replaces the old 120 s hang. |
+| PDF export | Not supported on v6.3. Use `get_diagram_image_by_id` (PNG) or the StarUML UI. |
 
 ## StarUML Settings
 
@@ -344,8 +362,10 @@ The code runs in the same environment as the **Script Console** of StarUML (Quic
 
 - Globals: `app` (`app.repository`, `app.project`, `app.engine`, `app.factory`, `app.commands`, `app.selections`, `app.diagrams`, `app.dialogs`, `app.toast`, `app.preferences`, `app.metamodels`, ...), `type` (element classes such as `type.UMLClass`) and `console`.
 - The value of the last expression is returned as text. Console outputs (`console.log`, ...) are returned too.
-- Global variables are kept between executions.
+- Global variables are kept between executions. On `v6.3`, pass `isolated: true` to run each call in a fresh `vm` context so `let`/`const` can be redeclared.
+- On `v6.3`, `timeoutMs` (100–30000, default 5000) bounds synchronous execution only. `isolated`/`timeoutMs` are extension options; `v7`/`v8` ignore or reject them.
 - Top-level `await`, `require()`, timers, Node.js APIs and file access are not available.
+- Not a security sandbox: scripts have the same full `app` access as the Script Console.
 - Changes made with `app.engine`, `app.factory` or an `OperationBuilder` can be undone in StarUML (**Edit > Undo**).
 
 For example:

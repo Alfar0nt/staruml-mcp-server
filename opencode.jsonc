@@ -1,0 +1,21 @@
+// Project-local MCP config: only this directory gets the StarUML server.
+// StarUML runs on Windows; WSL uses mirrored networking, so 127.0.0.1 is shared.
+{
+  "$schema": "https://opencode.ai/config.json",
+  "mcp": {
+    "servers": {
+      "staruml": {
+        "type": "local",
+        "command": [
+          "npx",
+          "-y",
+          "github:Alfar0nt/staruml-mcp-server#v0.3.0",
+          "serve",
+          "--api-port=58321"
+        ],
+        // Classic stdio server (MCP SDK 1.x): skip the 2026-07-28 probe.
+        "protocol": "legacy"
+      }
+    }
+  }
+}
