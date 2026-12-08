@@ -1,37 +1,91 @@
 #!/usr/bin/env pwsh
-<# 
+<#
 .SYNOPSIS
-    One-liner installer for StarUML MCP Server extension.
-    Usage: powershell -c "irm https://raw.githubusercontent.com/Alfar0nt/staruml-mcp-server/main/scripts/install-windows.ps1 | iex"
-    Or: npx -y github:Alfar0nt/staruml-mcp-server install
+    Guided installer for the StarUML MCP Server extension (Windows).
+
+.DESCRIPTION
+    Installs the StarUML v6.3 extension into the per-user extensions folder,
+    runs the doctor, and prints the MCP client snippets. Nothing under
+    C:\Program Files\StarUML is modified.
+
+.EXAMPLE
+    powershell -NoProfile -ExecutionPolicy Bypass -Command "irm https://raw.githubusercontent.com/Alfar0nt/staruml-mcp-server/main/scripts/install-windows.ps1 | iex"
+
+.EXAMPLE
+    npx -y github:Alfar0nt/staruml-mcp-server#v0.4.0 install
 #>
 
 param(
     [string]$StarUmlHome = "",
-    [int]$ApiPort = 58321
+    [int]$ApiPort = 58321,
+    [switch]$SkipDoctor
 )
 
 $ErrorActionPreference = "Stop"
+$Tag = "v0.4.0"
+$Package = "github:Alfar0nt/staruml-mcp-server#$Tag"
 
-function Write-Color([string]$Text, [ConsoleColor]$Color = "Cyan") {
+function Say([string]$Text, [ConsoleColor]$Color = "Cyan") {
     Write-Host $Text -ForegroundColor $Color
 }
 
-Write-Color "StarUML MCP Server — Windows installer"
+Say "StarUML MCP Server - Windows installer"
 
-# Locate repo (when run via npx github:...)
-$exe = (Get-Command npx -ErrorAction SilentlyContinue).Source
-if (-not $exe) { Write-Error "npx not found in PATH"; exit 1 }
+# 1. Prerequisite: Node.js / npx
+if (-not (Get-Command npx -ErrorAction SilentlyContinue)) {
+    Write-Error "npx not found. Install Node.js >= 22 (https://nodejs.org) and reopen the terminal."
+    exit 1
+}
 
-# run npx to invoke the install command (which uses the CLI)
-$args = @("install")
-if ($StarUmlHome) { $args += "--staruml-home=$StarUmlHome" }
-$args += "--api-port=$ApiPort"
+# 2. Install the extension (per-user, no admin)
+$installArgs = @("-y", $Package, "install", "--api-port=$ApiPort")
+if ($StarUmlHome) { $installArgs += "--staruml-home=$StarUmlHome" }
 
-Write-Color "Running: npx -y github:Alfar0nt/staruml-mcp-server $($args -join ' ')"
-$proc = Start-Process -FilePath "npx" -ArgumentList ("-y github:Alfar0nt/staruml-mcp-server " + ($args -join " ")) -Wait -PassThru -NoNewWindow
-if ($proc.ExitCode -ne 0) { Write-Error "Install command failed"; exit $proc.ExitCode }
+Say "Installing extension: npx $($installArgs -join ' ')"
+& npx @installArgs
+if ($LASTEXITCODE -ne 0) {
+    Write-Error "Extension install failed (exit $LASTEXITCODE)."
+    exit $LASTEXITCODE
+}
 
-Write-Color "Extension installed. Restart StarUML, then verify:"
-Write-Color "  curl http://127.0.0.1:$ApiPort/"
-Write-Color "Done."
+# 3. Diagnose (StarUML may still need a restart before health is green)
+if (-not $SkipDoctor) {
+    $doctorArgs = @("-y", $Package, "doctor", "--api-port=$ApiPort")
+    if ($StarUmlHome) { $doctorArgs += "--staruml-home=$StarUmlHome" }
+    Say ""
+    Say "Checking installation..."
+    & npx @doctorArgs
+}
+
+# 4. Next steps + client config
+Say ""
+Say "Next steps:" Yellow
+Say "  1. Save your work, close StarUML completely, reopen it, and open a project."
+Say "  2. Verify the API: curl http://127.0.0.1:$ApiPort/"
+Say "  3. Add the server to your MCP client:"
+Write-Host @"
+OpenCode (project opencode.jsonc or ~/.config/opencode/opencode.jsonc):
+{
+  "mcp": {
+    "servers": {
+      "staruml": {
+        "type": "local",
+        "command": ["npx", "-y", "$Package", "serve", "--api-port=$ApiPort"],
+        "protocol": "legacy"
+      }
+    }
+  }
+}
+
+Claude Desktop (claude_desktop_config.json):
+{
+  "mcpServers": {
+    "staruml": {
+      "command": "npx",
+      "args": ["-y", "$Package", "serve", "--api-port=$ApiPort"]
+    }
+  }
+}
+"@
+Say ""
+Say "Done. Full guide: https://github.com/Alfar0nt/staruml-mcp-server/blob/main/AGENT-INSTALL.md" Green

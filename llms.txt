@@ -1,0 +1,25 @@
+# StarUML MCP Server
+
+> Local Model Context Protocol (stdio) server for StarUML. Create Mermaid diagrams, read models, export PNGs, and run scripting-API code from an AI client. This fork adds a bundled `extension/` API server for StarUML v6.3 (tested on 6.3.1, Windows 11 + WSL). Upstream targets StarUML v7/v8.
+
+## Quick install (AI agent)
+
+Paste this to an AI agent:
+
+```text
+Install StarUML MCP Server from https://github.com/Alfar0nt/staruml-mcp-server.
+Read https://raw.githubusercontent.com/Alfar0nt/staruml-mcp-server/main/AGENT-INSTALL.md and follow it.
+Ask me before writing any client config or restarting StarUML.
+```
+
+## Docs
+
+- [AI install guide](https://raw.githubusercontent.com/Alfar0nt/staruml-mcp-server/main/AGENT-INSTALL.md): step-by-step detection, extension install, health check, MCP client config, troubleshooting, rollback.
+- [README](https://raw.githubusercontent.com/Alfar0nt/staruml-mcp-server/main/README.md): features, requirements, client setup, tools, CLI, limits.
+- [MCP audit](https://raw.githubusercontent.com/Alfar0nt/staruml-mcp-server/main/MCP-STARUML-AUDIT.md): known StarUML v6.3 scripting sharp edges and resolved findings.
+
+## Source
+
+- [Repository](https://github.com/Alfar0nt/staruml-mcp-server)
+- [Upstream](https://github.com/staruml/staruml-mcp-server)
+- License: MIT
