@@ -9,7 +9,7 @@
   </p>
   <p align="center">
     <img alt="StarUML 6.3.1 | 7 | 8" src="https://img.shields.io/badge/StarUML-6.3.1%20%7C%207%20%7C%208-blue">
-    <img alt="Node.js >= 22" src="https://img.shields.io/badge/Node.js-%3E%3D22-339933?logo=nodedotjs&logoColor=white">
+    <img alt="Node.js 22 or newer" src="https://img.shields.io/badge/Node.js-%3E%3D22-339933?logo=nodedotjs&logoColor=white">
     <img alt="MCP stdio" src="https://img.shields.io/badge/MCP-stdio-7c3aed">
     <img alt="License MIT" src="https://img.shields.io/badge/License-MIT-yellow.svg">
   </p>
