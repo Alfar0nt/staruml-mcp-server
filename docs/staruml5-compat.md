@@ -35,6 +35,8 @@ Valid forms that the report suspected but that actually work:
 
 - `doctor` no longer lets `--staruml-home` change the extension install dir
   (previously produced a false "13 missing files" and a Program Files path).
+- `doctor` and `install` print a compatibility warning when StarUML 5.x is
+  detected, pointing at the issue tracker.
 - `erDiagram` / `requirementDiagram` fail loudly when nothing parses.
 - Parameters written as `void +m(int a)` are split into return type `void`,
   visibility `public`, name `m`.

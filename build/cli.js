@@ -177,6 +177,19 @@ export function verdictFor(exeVersion, appVersion) {
     }
     return `PERINGATAN: versi ${v} — hanya 6.3.1 yang diuji`;
 }
+const ISSUES_URL = "https://github.com/Alfar0nt/staruml-mcp-server/issues";
+// The fork targets StarUML 6.3.1. v5 was community-tested once (see
+// docs/staruml5-compat.md) but is best-effort, so warn and point at the tracker.
+export function compatWarning(version) {
+    if (!version)
+        return null;
+    const major = parseInt(version.split(".")[0], 10);
+    if (major === 5) {
+        return `StarUML ${version} detected — v5 is best-effort and not fully tested. ` +
+            `If you hit a bug, open an issue or PR: ${ISSUES_URL}`;
+    }
+    return null;
+}
 export function formatDoctorReport(r) {
     const lines = [];
     lines.push("StarUML MCP Server — doctor");
@@ -202,6 +215,9 @@ export function formatDoctorReport(r) {
     if (r.health.error)
         lines.push(`  error             : ${r.health.error}`);
     lines.push(`Verdict           : ${r.verdict}`);
+    const warning = compatWarning(r.exeVersion || (r.health.info?.staruml ? String(r.health.info.staruml) : null));
+    if (warning)
+        lines.push(`Compatibility     : ${warning}`);
     return lines.join("\n");
 }
 async function gatherDoctor(opts) {
@@ -251,6 +267,10 @@ async function runInstall(opts) {
     const extStatus = compareExtensionFiles(source, dest);
     console.log(`Extension installed to ${dest}`);
     console.log(`Files: ${extStatus.missing.length === 0 ? "all present" : extStatus.missing.length + " missing"}`);
+    const home = resolveStarumlHome(ctx, opts.starumlHome);
+    const warning = compatWarning(home ? await getExeVersion(home) : null);
+    if (warning)
+        console.log(`WARNING: ${warning}`);
     console.log(`Next: restart StarUML, open a project, then run:`);
     console.log(`  curl http://127.0.0.1:${opts.apiPort}/`);
 }

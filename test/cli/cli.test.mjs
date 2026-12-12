@@ -7,6 +7,7 @@ import {
   helpText,
   verdictFor,
   formatDoctorReport,
+  compatWarning,
 } from "../../src/cli.ts";
 import { extensionDir, isWsl, toUnixPath, toWindowsPath } from "../../src/staruml-detect.ts";
 
@@ -104,6 +105,27 @@ test("verdictFor warns on untested versions", () => {
   assert.match(verdictFor("6.3.4.0", null), /terdeteksi 6\.3\.4/);
   assert.match(verdictFor("7.0.0", null), /PERINGATAN/);
   assert.match(verdictFor(null, null), /tidak terdeteksi/);
+});
+
+test("compatWarning flags StarUML v5 and points at the tracker", () => {
+  assert.match(compatWarning("5.1.0.0"), /best-effort/);
+  assert.match(compatWarning("5.1.0.0"), /issues/);
+  assert.equal(compatWarning("6.3.1"), null);
+  assert.equal(compatWarning("8.0.0"), null);
+  assert.equal(compatWarning(null), null);
+});
+
+test("formatDoctorReport renders the v5 compatibility warning", () => {
+  const out = formatDoctorReport({
+    os: "win32 x64",
+    starumlHome: "C:\\StarUML",
+    exeVersion: "5.1.0.0",
+    extensionDir: "C:\\ext",
+    extensionStatus: { installed: true, packageJson: true, missing: [], different: [] },
+    health: { reachable: true, info: { version: "0.4.1", staruml: "5.1.0", port: 58321 } },
+    verdict: "PERINGATAN: versi 5.1.0.0 — hanya 6.3.1 yang diuji",
+  });
+  assert.match(out, /Compatibility\s+: StarUML 5\.1\.0\.0 detected/);
 });
 
 test("formatDoctorReport renders verdict and health", () => {

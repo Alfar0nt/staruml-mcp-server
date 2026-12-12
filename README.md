@@ -204,6 +204,13 @@ Example prompts:
 
 Built and tested against **StarUML 6.3.1**. Other v6.3.x builds are best-effort; v7/v8 should use upstream instead.
 
+| StarUML | Status |
+| --- | --- |
+| 6.3.1 | Supported (tested in CI/local runs) |
+| 6.3.x (other patch) | Best-effort |
+| 5.1.0.0 | Best-effort, community-tested once — may have bugs; [report](docs/staruml5-compat.md) |
+| 7 / 8 | Use upstream (no extension needed) |
+
 - **StarUML v5** works for the core tools but is best-effort and untested in CI; see [the v5 compatibility report](docs/staruml5-compat.md).
 - **PDF export is not supported.** Use PNG (`get_diagram_image_by_id`) or export from the StarUML UI.
 - **Native scripting sharp edges** (not fork bugs): `createModelAndView` can return `null` silently on a bad id or missing `parent`; `createDiagram` ignores `"model-init".name`; `engine.deleteElements(models, views)` needs two arrays; `app.repository.select()` takes one type per call and supertype selectors like `@UMLDiagramView` may return `0`; new views may not appear in `getViewsOf()` until serialization.
