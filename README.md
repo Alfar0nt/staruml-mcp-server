@@ -47,6 +47,19 @@ Credit for the original MCP server, tool design, and the v7/v8 API goes to the u
 
 <p align="right">(<a href="#readme-top">back to top</a>)</p>
 
+## Compatibility
+
+| StarUML | Status |
+| --- | --- |
+| 6.3.1 | Supported (tested in CI/local runs) |
+| 6.3.x (other patch) | Best-effort |
+| 5.1.0.0 | Best-effort, community-tested once — may have bugs; [report](docs/staruml5-compat.md) |
+| 7 / 8 | Use upstream (no extension needed) |
+
+`doctor` and `install` print a warning when StarUML 5.x is detected. If you hit a bug there, open an [issue](https://github.com/Alfar0nt/staruml-mcp-server/issues) or pull request.
+
+<p align="right">(<a href="#readme-top">back to top</a>)</p>
+
 ## Built with
 
 - [Node.js](https://nodejs.org/) (>= 22) and TypeScript
@@ -85,7 +98,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -Command "irm https://raw.githubus
 ### Install (any OS, CLI)
 
 ```bash
-npx -y github:Alfar0nt/staruml-mcp-server#v0.4.1 install
+npx -y github:Alfar0nt/staruml-mcp-server#v0.4.2 install
 ```
 
 Then restart StarUML (extension loading happens at startup) and open a project.
@@ -105,7 +118,7 @@ Restart StarUML and open a project. Verify: `curl http://127.0.0.1:58321/` → `
 ### Check the installation
 
 ```bash
-npx -y github:Alfar0nt/staruml-mcp-server#v0.4.1 doctor
+npx -y github:Alfar0nt/staruml-mcp-server#v0.4.2 doctor
 ```
 
 `doctor` reports the detected StarUML install/version, user extension directory, missing/different extension files, and API health. A healthy install ends with `Verdict : OK (StarUML 6.3.x)`.
@@ -121,7 +134,7 @@ npx -y github:Alfar0nt/staruml-mcp-server#v0.4.1 doctor
     "servers": {
       "staruml": {
         "type": "local",
-        "command": ["npx", "-y", "github:Alfar0nt/staruml-mcp-server#v0.4.1", "serve", "--api-port=58321"],
+        "command": ["npx", "-y", "github:Alfar0nt/staruml-mcp-server#v0.4.2", "serve", "--api-port=58321"],
         "protocol": "legacy"
       }
     }
@@ -138,7 +151,7 @@ OpenCode reloads config live. Verify with `opencode mcp list` (or `/mcps`), then
   "mcpServers": {
     "staruml": {
       "command": "npx",
-      "args": ["-y", "github:Alfar0nt/staruml-mcp-server#v0.4.1", "serve", "--api-port=58321"]
+      "args": ["-y", "github:Alfar0nt/staruml-mcp-server#v0.4.2", "serve", "--api-port=58321"]
     }
   }
 }
@@ -147,10 +160,10 @@ OpenCode reloads config live. Verify with `opencode mcp list` (or `/mcps`), then
 **Claude Code.**
 
 ```bash
-claude mcp add staruml -- npx -y github:Alfar0nt/staruml-mcp-server#v0.4.1 serve --api-port=58321
+claude mcp add staruml -- npx -y github:Alfar0nt/staruml-mcp-server#v0.4.2 serve --api-port=58321
 ```
 
-**Other stdio clients.** Command: `npx -y github:Alfar0nt/staruml-mcp-server#v0.4.1 serve --api-port=58321`.
+**Other stdio clients.** Command: `npx -y github:Alfar0nt/staruml-mcp-server#v0.4.2 serve --api-port=58321`.
 
 `--api-port` must match **Preferences > API Server** in StarUML (default `58321`).
 
@@ -202,14 +215,7 @@ Example prompts:
 
 ## StarUML v6.3 notes
 
-Built and tested against **StarUML 6.3.1**. Other v6.3.x builds are best-effort; v7/v8 should use upstream instead.
-
-| StarUML | Status |
-| --- | --- |
-| 6.3.1 | Supported (tested in CI/local runs) |
-| 6.3.x (other patch) | Best-effort |
-| 5.1.0.0 | Best-effort, community-tested once — may have bugs; [report](docs/staruml5-compat.md) |
-| 7 / 8 | Use upstream (no extension needed) |
+Built and tested against **StarUML 6.3.1**. Other v6.3.x builds are best-effort; v7/v8 should use upstream instead. See [Compatibility](#compatibility) for the full table.
 
 - **StarUML v5** works for the core tools but is best-effort and untested in CI; see [the v5 compatibility report](docs/staruml5-compat.md).
 - **PDF export is not supported.** Use PNG (`get_diagram_image_by_id`) or export from the StarUML UI.

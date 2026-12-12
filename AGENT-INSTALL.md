@@ -72,7 +72,7 @@ If Node is older than 22, stop and ask the user to upgrade.
 Ask the user to confirm the install command, then run:
 
 ```bash
-npx -y github:Alfar0nt/staruml-mcp-server#v0.4.1 install
+npx -y github:Alfar0nt/staruml-mcp-server#v0.4.2 install
 ```
 
 Windows alternative (PowerShell one-liner):
@@ -112,7 +112,7 @@ Do not close StarUML yourself.
 ## Step 3 — Verify the API
 
 ```bash
-npx -y github:Alfar0nt/staruml-mcp-server#v0.4.1 doctor
+npx -y github:Alfar0nt/staruml-mcp-server#v0.4.2 doctor
 curl -s http://127.0.0.1:58321/
 ```
 
@@ -146,7 +146,7 @@ Detect which client the user has. **Show the snippet and ask before writing.**
 The server command is the same for every client:
 
 ```text
-npx -y github:Alfar0nt/staruml-mcp-server#v0.4.1 serve --api-port=58321
+npx -y github:Alfar0nt/staruml-mcp-server#v0.4.2 serve --api-port=58321
 ```
 
 ### OpenCode (v2)
@@ -160,7 +160,7 @@ Project-local `opencode.jsonc` (or `~/.config/opencode/opencode.jsonc` for globa
     "servers": {
       "staruml": {
         "type": "local",
-        "command": ["npx", "-y", "github:Alfar0nt/staruml-mcp-server#v0.4.1", "serve", "--api-port=58321"],
+        "command": ["npx", "-y", "github:Alfar0nt/staruml-mcp-server#v0.4.2", "serve", "--api-port=58321"],
         "protocol": "legacy"
       }
     }
@@ -181,7 +181,7 @@ restart Claude Desktop:
   "mcpServers": {
     "staruml": {
       "command": "npx",
-      "args": ["-y", "github:Alfar0nt/staruml-mcp-server#v0.4.1", "serve", "--api-port=58321"]
+      "args": ["-y", "github:Alfar0nt/staruml-mcp-server#v0.4.2", "serve", "--api-port=58321"]
     }
   }
 }
@@ -190,7 +190,7 @@ restart Claude Desktop:
 ### Claude Code
 
 ```bash
-claude mcp add staruml -- npx -y github:Alfar0nt/staruml-mcp-server#v0.4.1 serve --api-port=58321
+claude mcp add staruml -- npx -y github:Alfar0nt/staruml-mcp-server#v0.4.2 serve --api-port=58321
 ```
 
 ### Other stdio clients

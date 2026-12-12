@@ -33,6 +33,8 @@ Valid forms that the report suspected but that actually work:
 
 ## Fixes resulting from this report
 
+Shipped in **v0.4.2**:
+
 - `doctor` no longer lets `--staruml-home` change the extension install dir
   (previously produced a false "13 missing files" and a Program Files path).
 - `doctor` and `install` print a compatibility warning when StarUML 5.x is
