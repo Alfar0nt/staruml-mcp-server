@@ -261,6 +261,40 @@ test('countNodes counts the right thing per kind', () => {
   assert.equal(countNodes(parseMermaid('classDiagram\n  class A\n  class B')), 2)
 })
 
+test('negative: inline ER attribute block asks for multi-line', () => {
+  assert.throws(
+    () => parseMermaid('erDiagram\n  A { id int name varchar }\n  A ||--o{ B : has'),
+    /attribute block for "A" must be multi-line/
+  )
+})
+
+test('negative: ER with no parsed entities fails loudly', () => {
+  assert.throws(
+    () => parseMermaid('erDiagram\n  A ||--|o{ B : x'),
+    /no entities or relationships parsed/
+  )
+})
+
+test('negative: requirementDiagram with no parsed items fails loudly', () => {
+  assert.throws(
+    () => parseMermaid('requirementDiagram\n  "r1" - "contains" -> "r2"'),
+    /no requirements, elements, or relationships parsed/
+  )
+})
+
+test('classDiagram: Java-style return type before the name', () => {
+  const ir = parseMermaid('classDiagram\n  class A\n  A : void +m(int a)')
+  assert.deepEqual(ir.classes[0].members[0], {
+    kind: 'method',
+    visibility: 'public',
+    name: 'm',
+    type: 'void',
+    params: [{ name: 'a', type: 'int' }],
+    isStatic: false,
+    isAbstract: false
+  })
+})
+
 test('index exposes the frozen generateDiagram contract', () => {
   assert.equal(typeof mermaid.generateDiagram, 'function')
   assert.equal(mermaid.generateDiagram.length, 3)

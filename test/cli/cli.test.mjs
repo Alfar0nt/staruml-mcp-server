@@ -55,7 +55,16 @@ test("WSL installs to the Windows AppData extension dir", () => {
     path.join("/mnt/c/Users/u/AppData/Roaming", "StarUML", "extensions", "user", "staruml-api-server")
   );
   assert.match(extensionDir({ platform: "linux", env: {}, home: "/home/u" }), /\.config\/StarUML/);
-  assert.equal(extensionDir(ctx, undefined, "/custom/dir"), "/custom/dir");
+  assert.equal(extensionDir(ctx, "/custom/dir"), "/custom/dir");
+});
+
+test("--staruml-home never changes the extension install dir", () => {
+  const ctx = { platform: "win32", env: { APPDATA: "C:\\Users\\u\\AppData\\Roaming" }, home: "C:\\Users\\u" };
+  const o = parseArgs(["--staruml-home=C:\\Program Files\\StarUML"]);
+  assert.equal(
+    extensionDir(ctx, o.extensionDir),
+    path.join("C:\\Users\\u\\AppData\\Roaming", "StarUML", "extensions", "user", "staruml-api-server")
+  );
 });
 
 test("windows <-> wsl path helpers", () => {

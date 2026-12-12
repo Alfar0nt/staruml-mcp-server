@@ -19,6 +19,8 @@
     <a href="AGENT-INSTALL.md"><strong>AI install guide</strong></a>
     ·
     <a href="MCP-STARUML-AUDIT.md"><strong>Audit notes</strong></a>
+    ·
+    <a href="docs/staruml5-compat.md"><strong>StarUML v5 report</strong></a>
   </p>
 </div>
 
@@ -202,6 +204,7 @@ Example prompts:
 
 Built and tested against **StarUML 6.3.1**. Other v6.3.x builds are best-effort; v7/v8 should use upstream instead.
 
+- **StarUML v5** works for the core tools but is best-effort and untested in CI; see [the v5 compatibility report](docs/staruml5-compat.md).
 - **PDF export is not supported.** Use PNG (`get_diagram_image_by_id`) or export from the StarUML UI.
 - **Native scripting sharp edges** (not fork bugs): `createModelAndView` can return `null` silently on a bad id or missing `parent`; `createDiagram` ignores `"model-init".name`; `engine.deleteElements(models, views)` needs two arrays; `app.repository.select()` takes one type per call and supertype selectors like `@UMLDiagramView` may return `0`; new views may not appear in `getViewsOf()` until serialization.
 - **Port / start:** **Preferences > API Server** controls the port and "Run on start".
@@ -236,7 +239,7 @@ Commands:
 
 Options:
   --api-port=N         Port of the StarUML API server (default 58321)
-  --staruml-home=DIR   Override the detected StarUML installation directory
+  --staruml-home=DIR   Override the detected StarUML installation directory (does not change the extension install dir)
   --debug              Log every API request (stderr + log file)
   --log-file=PATH      Log file (default %TEMP%\staruml-mcp-server.log on Windows)
 ```

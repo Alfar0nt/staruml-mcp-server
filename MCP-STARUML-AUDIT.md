@@ -3,6 +3,10 @@
 Status: **terverifikasi** lewat reproduksi langsung pada instance StarUML.
 Tanggal: 2026-12-08.
 
+> Untuk kompatibilitas **StarUML v5** (uji komunitas, best-effort), lihat
+> [docs/staruml5-compat.md](docs/staruml5-compat.md). Laporan awal PR #1 sudah
+> diverifikasi ulang; beberapa klaimnya berasal dari sintaks Mermaid yang tidak valid.
+
 ## Lingkungan
 
 - **StarUML 6.3.1** (versi di mesin ini). Plugin MCP fork ini hanya mendukung 6.3.1.

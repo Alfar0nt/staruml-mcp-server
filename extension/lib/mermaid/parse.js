@@ -159,6 +159,13 @@ function parseEr (lines) {
       block = entity(erEntityName(open[1]))
       continue
     }
+    const inline = /^("[^"]*"|[A-Za-z_][\w-]*)\s*\{\s*\S/.exec(line)
+    if (inline) {
+      fail(
+        'erDiagram: attribute block for "' + erEntityName(inline[1]) + '" must be multi-line: ' +
+        'put the entity name and "{" on one line, each column on its own line, then "}".'
+      )
+    }
     const rel = relRe.exec(line)
     if (rel) {
       const left = erEntityName(rel[1])
@@ -178,6 +185,13 @@ function parseEr (lines) {
     // bare entity declaration is not valid Mermaid, but be forgiving
     const bare = /^([A-Za-z_][\w-]*)$/.exec(line)
     if (bare) entity(bare[1])
+  }
+
+  if (!entities.size && !relationships.length) {
+    fail(
+      'erDiagram: no entities or relationships parsed. Check the cardinality tokens ' +
+      '(e.g. ||--o{) or use a multi-line attribute block.'
+    )
   }
 
   return {
@@ -330,10 +344,18 @@ function parseMember (line) {
   if (paren > 0 && close > paren) {
     let type = s.slice(close + 1).trim()
     if (type.startsWith(':')) type = type.slice(1).trim()
+    let name = s.slice(0, paren).trim()
+    // Tolerate Java-style `void +m(...)`: return type before the visibility+name.
+    const embedded = /^(.*\S)\s+([+\-#~])?([A-Za-z_$][\w$]*)$/.exec(name)
+    if (embedded && !type) {
+      if (embedded[2]) visibility = visibilityOf(embedded[2])
+      type = embedded[1].trim()
+      name = embedded[3]
+    }
     return {
       kind: 'method',
       visibility,
-      name: s.slice(0, paren).trim(),
+      name,
       type,
       params: parseParams(s.slice(paren + 1, close)),
       isStatic,
@@ -834,6 +856,13 @@ function parseRequirement (lines) {
         to: unquote(rel[3])
       })
     }
+  }
+
+  if (!requirements.length && !elements.length && !relationships.length) {
+    fail(
+      'requirementDiagram: no requirements, elements, or relationships parsed. ' +
+      'Use form: requirement name { ... } or name - verb -> name.'
+    )
   }
 
   return { kind: 'requirementDiagram', requirements, elements, relationships }

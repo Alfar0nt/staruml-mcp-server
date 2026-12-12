@@ -17,6 +17,7 @@ Ask me before writing any client config or restarting StarUML.
 - [AI install guide](https://raw.githubusercontent.com/Alfar0nt/staruml-mcp-server/main/AGENT-INSTALL.md): step-by-step detection, extension install, health check, MCP client config, troubleshooting, rollback.
 - [README](https://raw.githubusercontent.com/Alfar0nt/staruml-mcp-server/main/README.md): features, requirements, client setup, tools, CLI, limits.
 - [MCP audit](https://raw.githubusercontent.com/Alfar0nt/staruml-mcp-server/main/MCP-STARUML-AUDIT.md): known StarUML v6.3 scripting sharp edges and resolved findings.
+- [StarUML v5 compatibility](https://raw.githubusercontent.com/Alfar0nt/staruml-mcp-server/main/docs/staruml5-compat.md): best-effort report for StarUML 5.1.
 
 ## Source
 

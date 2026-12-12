@@ -39,12 +39,11 @@ function wslWindowsAppData(ctx: Pick<PathContext, "env">): string | null {
   return null;
 }
 
-export function extensionDir(ctx: PathContext, starumlHome?: string, overrideDir?: string): string {
+// User extensions live in the user data dir, never inside the StarUML install
+// dir. `--staruml-home` only locates the app; use `--extension-dir` to override
+// the install target.
+export function extensionDir(ctx: PathContext, overrideDir?: string): string {
   if (overrideDir) return path.resolve(overrideDir);
-  if (starumlHome) {
-    const p = path.resolve(starumlHome);
-    return path.join(p, "extensions", "user", "staruml-api-server");
-  }
   if (ctx.platform === "win32") {
     const base = ctx.env.APPDATA || path.join(ctx.home, "AppData", "Roaming");
     return path.join(base, "StarUML", "extensions", "user", "staruml-api-server");

@@ -154,7 +154,7 @@ Options:
   --api-port=N         Port StarUML extension listens on (default 58321)
   --log-file=PATH      Log file path (default %TEMP%/staruml-mcp-server.log on Windows, /tmp/staruml-mcp-server.log on Unix)
   --debug              Enable debug logging of API requests (to stderr and log file)
-  --staruml-home=DIR   Override StarUML installation directory
+  --staruml-home=DIR   Override StarUML installation dir (app lookup only; extension install dir is separate)
   --extension-dir=DIR  Override the user extension directory (auto-detects WSL -> Windows %APPDATA%)
 
 Examples:
@@ -228,7 +228,7 @@ async function gatherDoctor(opts: CliOptions): Promise<DoctorReport> {
     env: process.env,
     home: os.homedir()
   };
-  const extensionDirPath = extensionDir(ctx, opts.starumlHome, opts.extensionDir);
+  const extensionDirPath = extensionDir(ctx, opts.extensionDir);
   const home = resolveStarumlHome(ctx, opts.starumlHome);
   const exeVersion = home ? await getExeVersion(home) : null;
   const extStatus = compareExtensionFiles(extensionSourceDir(), extensionDirPath);
@@ -261,7 +261,7 @@ async function runInstall(opts: CliOptions) {
     process.exit(1);
   }
   const ctx: PathContext = { platform: process.platform, env: process.env, home: os.homedir() };
-  const dest = extensionDir(ctx, opts.starumlHome, opts.extensionDir);
+  const dest = extensionDir(ctx, opts.extensionDir);
   try { fs.mkdirSync(dest, { recursive: true }); } catch {}
   copyRecursive(source, dest);
   logger.info(`Installed extension to ${dest}`);
