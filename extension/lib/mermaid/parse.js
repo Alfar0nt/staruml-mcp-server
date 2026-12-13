@@ -975,6 +975,54 @@ function countNodes (ir) {
   }
 }
 
+/**
+ * Number of model elements the builder will create: nodes plus relationships,
+ * members, messages and columns. The node count alone is not a size signal —
+ * `A --> B` repeated thousands of times has two nodes and hangs the renderer.
+ */
+function countElements (ir) {
+  if (!ir || !ir.kind) return 0
+  const sum = (list) => (Array.isArray(list) ? list.length : 0)
+  switch (ir.kind) {
+    case 'mindmap': return countNodes(ir)
+    case 'classDiagram':
+      return ir.classes.length + ir.classes.reduce((n, c) => n + sum(c.members), 0) + sum(ir.relationships)
+    case 'erDiagram':
+      return ir.entities.length + ir.entities.reduce((n, e) => n + sum(e.columns), 0) + sum(ir.relationships)
+    case 'flowchart': return ir.nodes.length + sum(ir.edges)
+    case 'stateDiagram': return ir.states.length + sum(ir.transitions)
+    case 'requirementDiagram': return sum(ir.requirements) + sum(ir.elements) + sum(ir.relationships)
+    case 'sequenceDiagram': return ir.participants.length + sum(ir.messages)
+    default: return 0
+  }
+}
+
+const DEFAULT_MAX_NODES = 200
+const DEFAULT_MAX_ELEMENTS = 800
+
+/** Throw a friendly error when an IR is too big to build. Pure: no StarUML needed. */
+function checkSize (ir, opts) {
+  const o = opts || {}
+  const maxNodes = Number(o.maxNodes) > 0 ? Number(o.maxNodes) : DEFAULT_MAX_NODES
+  const maxElements = Number(o.maxElements) > 0 ? Number(o.maxElements) : DEFAULT_MAX_ELEMENTS
+  const nodes = countNodes(ir)
+  if (nodes > maxNodes) {
+    throw new Error(
+      'Mermaid diagram is too large (' + nodes + ' nodes, limit ' + maxNodes + '). ' +
+      'Split it or raise the maxNodes option.'
+    )
+  }
+  const total = countElements(ir)
+  if (total > maxElements) {
+    throw new Error(
+      'Mermaid diagram has too many elements (' + total + ', limit ' + maxElements + '): ' +
+      'nodes, relationships, members, messages and columns all count. ' +
+      'Split the diagram or raise the maxElements option.'
+    )
+  }
+}
 exports.parseMermaid = parseMermaid
 exports.countNodes = countNodes
+exports.countElements = countElements
+exports.checkSize = checkSize
 exports.SUPPORTED = SUPPORTED

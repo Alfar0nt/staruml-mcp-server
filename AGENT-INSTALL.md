@@ -74,7 +74,7 @@ If Node is older than 22, stop and ask the user to upgrade.
 Ask the user to confirm the install command, then run:
 
 ```bash
-npx -y github:Alfar0nt/staruml-mcp-server#v0.4.3 install
+npx -y github:Alfar0nt/staruml-mcp-server#v0.4.4 install
 ```
 
 Windows alternative (PowerShell one-liner):
@@ -114,7 +114,7 @@ Do not close StarUML yourself.
 ## Step 3 — Verify the API
 
 ```bash
-npx -y github:Alfar0nt/staruml-mcp-server#v0.4.3 doctor
+npx -y github:Alfar0nt/staruml-mcp-server#v0.4.4 doctor
 curl -s http://127.0.0.1:58321/
 ```
 
@@ -148,7 +148,7 @@ Detect which client the user has. **Show the snippet and ask before writing.**
 The server command is the same for every client:
 
 ```text
-npx -y github:Alfar0nt/staruml-mcp-server#v0.4.3 serve --api-port=58321
+npx -y github:Alfar0nt/staruml-mcp-server#v0.4.4 serve --api-port=58321
 ```
 
 ### OpenCode (v2)
@@ -162,7 +162,7 @@ Project-local `opencode.jsonc` (or `~/.config/opencode/opencode.jsonc` for globa
     "servers": {
       "staruml": {
         "type": "local",
-        "command": ["npx", "-y", "github:Alfar0nt/staruml-mcp-server#v0.4.3", "serve", "--api-port=58321"],
+        "command": ["npx", "-y", "github:Alfar0nt/staruml-mcp-server#v0.4.4", "serve", "--api-port=58321"],
         "protocol": "legacy"
       }
     }
@@ -183,7 +183,7 @@ restart Claude Desktop:
   "mcpServers": {
     "staruml": {
       "command": "npx",
-      "args": ["-y", "github:Alfar0nt/staruml-mcp-server#v0.4.3", "serve", "--api-port=58321"]
+      "args": ["-y", "github:Alfar0nt/staruml-mcp-server#v0.4.4", "serve", "--api-port=58321"]
     }
   }
 }
@@ -192,7 +192,7 @@ restart Claude Desktop:
 ### Claude Code
 
 ```bash
-claude mcp add staruml -- npx -y github:Alfar0nt/staruml-mcp-server#v0.4.3 serve --api-port=58321
+claude mcp add staruml -- npx -y github:Alfar0nt/staruml-mcp-server#v0.4.4 serve --api-port=58321
 ```
 
 ### Other stdio clients
@@ -243,12 +243,12 @@ The shell commands are the same on Windows/WSL; see [Step 1](#step-1--install-th
 | Symptom | Action |
 | --- | --- |
 | `StarUML API server not reachable ... run doctor` | StarUML closed, no project open, extension not loaded, or wrong port. Reinstall and restart StarUML. |
-| `StarUML is not responding within 1500ms ...` | A modal dialog or busy renderer. Ask the user to close it and retry. |
+| `StarUML is not responding within 1500ms ...` | A modal dialog, a busy renderer, or another StarUML instance still holding the port. Ask the user to close every StarUML window and reopen one. |
 | `/` does not answer on `58321` | Extension failed to load. Check **Debug > Show DevTools** in StarUML for `[api-server]` errors, then restart. |
 | `EADDRINUSE` / port in use | Another StarUML window owns the port: `netstat -ano \| findstr 58321`. |
 | `Ext. installed: no` | Re-run `install`, then restart StarUML. |
 | WSL cannot reach `127.0.0.1:58321` | Enable `networkingMode=mirrored`, `wsl --shutdown`, retry. |
-| Unsupported Mermaid diagram / HTTP 400 | Unsupported type or more than 200 nodes. |
+| Unsupported Mermaid diagram / HTTP 400 | Unsupported type, more than 200 nodes, or more than 800 elements in total. |
 
 More detail: [README troubleshooting](README.md#troubleshooting).
 

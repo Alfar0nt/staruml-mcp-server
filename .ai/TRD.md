@@ -73,7 +73,7 @@ test/
 - `parseMermaid(code)` → IR; lempar Error terstruktur untuk header tak dikenal.
 - `build.js` feature-detect `type.*` (essential extension bisa dimatikan) → Error ramah, bukan `TypeError`. Set properti model **sebelum** `builder.insert`. Relasi: `end1/end2.reference` (undirected) atau `source/target` (directed). ERD kolom → `entity.columns` (`type/primaryKey/foreignKey/unique`). State butuh `UMLRegion` lebih dulu. Mindmap anak → `MMNode.ownedElements` + `MMEdge`, view via `containerView/containedViews`.
 - Cangkang diagram via `app.factory.createDiagram` (wrapper/frame benar), isi via satu `OperationBuilder`.
-- Cap input `maxLines`/`maxNodes` (~200) → error ramah.
+- Cap input: `maxNodes` (200) **dan** `maxElements` (800) yang menghitung node + relasi + member + message + kolom; cek dilakukan sebelum `build` (fungsi murni `checkSize`) → error ramah. Cap node saja tidak cukup: `A --> B` ×5000 = 2 node tapi membekukan renderer.
 - Urutan implementasi: **er → mindmap → class → flowchart-core → state → requirement → sequence** (sequence paling mahal).
 
 ## Risiko & mitigasi

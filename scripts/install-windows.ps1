@@ -12,7 +12,7 @@
     powershell -NoProfile -ExecutionPolicy Bypass -Command "irm https://raw.githubusercontent.com/Alfar0nt/staruml-mcp-server/main/scripts/install-windows.ps1 | iex"
 
 .EXAMPLE
-    npx -y github:Alfar0nt/staruml-mcp-server#v0.4.3 install
+    npx -y github:Alfar0nt/staruml-mcp-server#v0.4.4 install
 #>
 
 param(

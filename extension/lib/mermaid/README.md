@@ -9,7 +9,7 @@ generateDiagram(app, code, opts) -> { diagram }
 ```
 
 `app` is the StarUML app context (the extension's global `app`).
-`opts` is optional: `{ type, parent, maxNodes = 200, open = true }`.
+`opts` is optional: `{ type, parent, maxNodes = 200, maxElements = 800, open = true }`.
 
 The whole diagram (shell + every element and view) is built inside one
 `OperationBuilder`, so a single Undo removes it. `open: false` skips opening the
@@ -61,8 +61,11 @@ supported kinds.
 - **Nested state regions** are modelled correctly, but their views are placed at
   diagram level (not as sub-views of the parent state).
 - **Notes, styling, themes, click handlers, classDef/linkStyle** are ignored.
-- **`maxNodes`** (default 200) counts model elements, not edges; raise it via
-  `opts.maxNodes` for large diagrams.
+- **Size caps:** `maxNodes` (default 200) counts nodes, and `maxElements`
+  (default 800) counts everything the builder creates — nodes, relationships,
+  members, messages and columns. The element cap exists because a diagram with
+  two nodes and thousands of edges passes any node-only check and then freezes
+  the StarUML renderer. Raise both via `opts` for genuinely large diagrams.
 
 ## Deviations from the plan
 

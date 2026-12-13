@@ -11,27 +11,20 @@
  * so a single Undo removes the generated diagram.
  */
 
-const { parseMermaid, countNodes, SUPPORTED } = require('./parse')
+const { parseMermaid, countNodes, countElements, checkSize, SUPPORTED } = require('./parse')
 const { build, SIZES } = require('./build')
-
-const DEFAULT_MAX_NODES = 200
 
 function generateDiagram (app, code, opts) {
   const options = opts || {}
   const ir = parseMermaid(code, { type: options.type })
-  const max = Number(options.maxNodes) > 0 ? Number(options.maxNodes) : DEFAULT_MAX_NODES
-  const total = countNodes(ir)
-  if (total > max) {
-    throw new Error(
-      'Mermaid diagram is too large (' + total + ' nodes, limit ' + max + '). ' +
-      'Split it or raise the maxNodes option.'
-    )
-  }
+  checkSize(ir, options)
   return { diagram: build(app, ir, options) }
 }
 
 exports.generateDiagram = generateDiagram
 exports.parseMermaid = parseMermaid
 exports.countNodes = countNodes
+exports.countElements = countElements
+exports.checkSize = checkSize
 exports.SUPPORTED = SUPPORTED
 exports.SIZES = SIZES

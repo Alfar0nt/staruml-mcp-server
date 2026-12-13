@@ -98,3 +98,5 @@
 - Worktree `/mnt/d/github-repo/wt-*` yang dipakai proses worker sering tidak bisa
   dihapus (Permission denied) meski sudah `remove --force`; `git worktree prune`
   membersihkan registrasinya, direktori kosong sisa bisa dibuang belakangan.
+- **Cap ukuran diagram harus menghitung relasi, bukan hanya node.** `A --> B` ×5000 = 2 node + 5000 edge: lolos cap node, lalu layout-nya membekukan renderer StarUML tanpa balasan. Hitung elemen total (node + relasi + member + message + kolom) sebelum `build`.
+- **Stress test memakai pola berulang**, bukan hanya pola besar: pola "kecil tapi berulang" paling mudah melewati guard dan paling mudah membekukan UI.

@@ -52,7 +52,7 @@ export function createMcpServer(apiPort, opts = {}) {
     };
     // Tool: generate_diagram
     server.tool("generate_diagram", "Generate a diagram in StarUML.", {
-        code: z.string().describe("Mermaid code to generate the diagram. Supported diagrams are classDiagram, sequenceDiagram, flowchart, erDiagram, mindmap, requirementDiagram and stateDiagram. Other diagrams are not supported."),
+        code: z.string().describe("Mermaid code to generate the diagram. Supported diagrams are classDiagram, sequenceDiagram, flowchart, erDiagram, mindmap, requirementDiagram and stateDiagram. Other diagrams are not supported. Diagrams are capped at 200 nodes and 800 total elements (nodes, relationships, members, messages, columns); larger input is rejected."),
     }, async ({ code }) => {
         try {
             const diagram = await apiWithDebug(apiPort, "/generate_diagram", { code });

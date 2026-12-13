@@ -98,7 +98,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -Command "irm https://raw.githubus
 ### Install (any OS, CLI)
 
 ```bash
-npx -y github:Alfar0nt/staruml-mcp-server#v0.4.3 install
+npx -y github:Alfar0nt/staruml-mcp-server#v0.4.4 install
 ```
 
 Then restart StarUML (extension loading happens at startup) and open a project.
@@ -118,7 +118,7 @@ Restart StarUML and open a project. Verify: `curl http://127.0.0.1:58321/` → `
 ### Check the installation
 
 ```bash
-npx -y github:Alfar0nt/staruml-mcp-server#v0.4.3 doctor
+npx -y github:Alfar0nt/staruml-mcp-server#v0.4.4 doctor
 ```
 
 `doctor` reports the detected StarUML install/version, user extension directory, missing/different extension files, and API health. A healthy install ends with `Verdict : OK (StarUML 6.3.x)`.
@@ -128,7 +128,7 @@ npx -y github:Alfar0nt/staruml-mcp-server#v0.4.3 doctor
 Install commands are pinned to a tag on purpose: nothing changes under you.
 
 ```bash
-npx -y github:Alfar0nt/staruml-mcp-server#v0.4.3 install
+npx -y github:Alfar0nt/staruml-mcp-server#v0.4.4 install
 ```
 
 Then **restart StarUML** (the extension only reloads at startup) and update the tag in your MCP client config. You do not have to watch for releases:
@@ -150,7 +150,7 @@ The check is a single 1.5 s request to `github.com/.../releases/latest` (no GitH
     "servers": {
       "staruml": {
         "type": "local",
-        "command": ["npx", "-y", "github:Alfar0nt/staruml-mcp-server#v0.4.3", "serve", "--api-port=58321"],
+        "command": ["npx", "-y", "github:Alfar0nt/staruml-mcp-server#v0.4.4", "serve", "--api-port=58321"],
         "protocol": "legacy"
       }
     }
@@ -167,7 +167,7 @@ OpenCode reloads config live. Verify with `opencode mcp list` (or `/mcps`), then
   "mcpServers": {
     "staruml": {
       "command": "npx",
-      "args": ["-y", "github:Alfar0nt/staruml-mcp-server#v0.4.3", "serve", "--api-port=58321"]
+      "args": ["-y", "github:Alfar0nt/staruml-mcp-server#v0.4.4", "serve", "--api-port=58321"]
     }
   }
 }
@@ -176,10 +176,10 @@ OpenCode reloads config live. Verify with `opencode mcp list` (or `/mcps`), then
 **Claude Code.**
 
 ```bash
-claude mcp add staruml -- npx -y github:Alfar0nt/staruml-mcp-server#v0.4.3 serve --api-port=58321
+claude mcp add staruml -- npx -y github:Alfar0nt/staruml-mcp-server#v0.4.4 serve --api-port=58321
 ```
 
-**Other stdio clients.** Command: `npx -y github:Alfar0nt/staruml-mcp-server#v0.4.3 serve --api-port=58321`.
+**Other stdio clients.** Command: `npx -y github:Alfar0nt/staruml-mcp-server#v0.4.4 serve --api-port=58321`.
 
 `--api-port` must match **Preferences > API Server** in StarUML (default `58321`).
 
@@ -244,12 +244,12 @@ Built and tested against **StarUML 6.3.1**. Other v6.3.x builds are best-effort;
 | Symptom | Fix |
 | --- | --- |
 | `StarUML API server not reachable ... run doctor` | StarUML is closed, no project is open, the extension failed to load, or the port is wrong. |
-| `StarUML is not responding within 1500ms ...` | Renderer busy or a modal dialog is open. Close it and retry. |
+| `StarUML is not responding within 1500ms ...` | Renderer busy, a modal dialog is open, or another StarUML instance still holds the port — close every StarUML window and reopen one. |
 | `/` does not answer on `58321` | Extension not loaded. Reinstall, restart StarUML, open a project. |
 | Port already in use | Another StarUML window owns the port: `netstat -ano \| findstr 58321`. |
 | `Ext. installed: no` / `outdated` | Run `... install` again, then restart StarUML. |
 | Want no update notice at all | `--no-update-check`, or `STARUML_MCP_NO_UPDATE_CHECK=1`. The check is one 1.5 s request and fails silently offline. |
-| Unsupported Mermaid header / HTTP 400 | Unsupported diagram type, or more than 200 nodes. |
+| Unsupported Mermaid header / HTTP 400 | Unsupported diagram type, more than 200 nodes, or more than 800 total elements (nodes, relationships, members, messages, columns). |
 
 <p align="right">(<a href="#readme-top">back to top</a>)</p>
 

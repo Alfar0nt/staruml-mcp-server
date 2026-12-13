@@ -295,6 +295,28 @@ test('classDiagram: Java-style return type before the name', () => {
   })
 })
 
+test('countElements counts relationships, members, messages and columns', () => {
+  const { countElements } = mermaid
+  assert.equal(countElements(parseMermaid('flowchart TD\n  A --> B')), 3) // 2 nodes + 1 edge
+  assert.equal(countElements(parseMermaid('classDiagram\n  class A {\n    +int x\n    +void m()\n  }\n  class B\n  A <|-- B')), 5) // 2 classes + 2 members + 1 relationship
+  assert.equal(countElements(parseMermaid('sequenceDiagram\n  participant A\n  participant B\n  A->>B: hi')), 3)
+  assert.equal(countElements(parseMermaid('erDiagram\n  A ||--o{ B : has\n  A {\n    string id PK\n  }')), 4) // 2 entities + 1 relationship + 1 column
+  assert.equal(countElements(parseMermaid('mindmap\n  r\n    a')), 2)
+})
+
+test('the size guard counts edges, not just nodes', () => {
+  const { checkSize, parseMermaid: parse } = mermaid
+  // 2 nodes but 5000 edges: used to pass the node-only cap and hang StarUML.
+  const edges = Array.from({ length: 5000 }, () => '  A --> B').join('\n')
+  assert.throws(() => checkSize(parse('flowchart TD\n' + edges)), /too many elements \(5002, limit 800\)/)
+  // legitimately large diagrams still pass
+  const classes = ['classDiagram']
+  for (let i = 0; i < 120; i++) classes.push(`  class C${i} {\n    +int f\n    +void m()\n  }`)
+  for (let i = 1; i < 120; i++) classes.push(`  C${i - 1} <|-- C${i}`)
+  assert.doesNotThrow(() => checkSize(parse(classes.join('\n'))))
+  assert.throws(() => checkSize(parse('flowchart TD\n  A --> B'), { maxNodes: 1 }), /too large \(2 nodes, limit 1\)/)
+})
+
 test('index exposes the frozen generateDiagram contract', () => {
   assert.equal(typeof mermaid.generateDiagram, 'function')
   assert.equal(mermaid.generateDiagram.length, 3)

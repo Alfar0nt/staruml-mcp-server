@@ -102,7 +102,7 @@ async function probe(port: number): Promise<void> {
   } catch (error) {
     if (isTimeout(error)) {
       throw new Error(
-        `StarUML is not responding within ${PROBE_TIMEOUT_MS}ms on port ${port} (the window may be busy or showing a modal dialog). Retry when StarUML is responsive.`
+        `StarUML is not responding within ${PROBE_TIMEOUT_MS}ms on port ${port} (the window may be busy, showing a modal dialog, or another StarUML instance is still holding the port). Retry when StarUML is responsive.`
       );
     }
     if (isConnectionError(error)) {
