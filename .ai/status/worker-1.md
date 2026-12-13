@@ -81,6 +81,14 @@ Block milik Worker 1. Planner-only file? Tidak: Worker 1 menulis di sini. Worker
 - E2E (`npm run e2e`, window not focused): run 1 6896 ms, run 2 7788 ms, both `all checks passed` (`get_diagram_image_by_id` ~20 ms per diagram; PNGs reported `ct=2 minAlpha=255`). Earlier flaky runs were e2e bookkeeping (stale `.at(-1)`), not image latency.
 - Not done here: no AppData sync, no StarUML restart, no git commit/push.
 
+## F10a — Task 1: update-notice engine (worker 1)
+- Files (scope only): `src/update-check.ts` (new), `test/cli/update-check.test.mjs` (new).
+- Interfaces implemented: `DEFAULT_UPDATE_URL`, `isUpdateCheckEnabled(env, disabledByFlag?)`, `parseLatestTag(location)` (v-prefix wajib, else null), `compareVersions(a,b)`, `updateNotice(current,latest)` (teks beku), `cliUpdateLines(current,latest)` (teks beku), `checkForUpdate({current,url?,fetchImpl?,timeoutMs?})` (tidak pernah throw, 1500 ms default, single-flight cache), `_resetUpdateCache()`.
+- Tests: 21/21 pass (`node --import tsx --test test/cli/update-check.test.mjs`): parseLatestTag, compareVersions, isUpdateCheckEnabled, checkForUpdate (302 newer/equal/older/prerelease, 200 no-Location, 200 with-Location proxy, 404, 500, fetch rejection, redirect+signal assert, timeout-hang <500 ms, single-flight race, cache after settle, no-v tag), notice text exact.
+- Verification: `npm run build` clean; `git checkout -- build/` applied so diff stays in scope.
+- Deviasi dari rencana awal: ditambah param `timeoutMs` (default 1500) agar test timeout cepat; IIFE dibungkus try/catch internal sehingga janji yang dikembalikan tidak pernah tolak.
+- No git commit/push.
+
 ## F6.1 — execute_script isolated/timeout
 - status: implemented; tests pass; no live StarUML verification.
 - `extension/lib/script-runner.js`: default context remains persistent; `isolated:true` uses a fresh `vm.runInNewContext`; per-call closure console capture; timeout invalid→5000, finite clamped `[100, 30000]`; `settleExplorer` remains best-effort in `finally`.

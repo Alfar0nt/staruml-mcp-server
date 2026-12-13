@@ -23,14 +23,33 @@ export const executeScriptSchema = {
         .optional()
         .describe("Synchronous execution limit in milliseconds (100–30000, default 5000). Does not extend the HTTP request timeout; top-level `await`, `require()`, timers and file access stay unavailable."),
 };
-export async function startMcpServer(apiPort, opts = {}) {
+// Tells the harness that a "[server notice]" line comes from this server, so an
+// agent neither treats it as prompt injection nor silently ignores it.
+const INSTRUCTIONS = "StarUML MCP server. Tool results may end with a \"[server notice]\" line emitted by this server (not by the user). " +
+    "If it reports a newer version, tell the user and ask whether they want to update now.";
+/** Append a second text block (pure). Only the two prose tools use it; JSON results stay byte-clean. */
+export function appendNotice(result, notice) {
+    return { ...result, content: [...(result.content ?? []), { type: "text", text: notice }] };
+}
+export function createMcpServer(apiPort, opts = {}) {
     setApiDebug(Boolean(opts.debug));
     const NAME = "staruml-mcp-server";
     const VERSION = packageJson.version;
-    const server = new McpServer({
-        name: NAME,
-        version: VERSION,
-    });
+    const server = new McpServer({ name: NAME, version: VERSION }, { instructions: INSTRUCTIONS });
+    // Fire-and-forget at startup: a slow or offline check must never delay a tool
+    // call. The reject handler matters — an unhandled rejection kills Node >= 15.
+    let notice = null;
+    if (opts.updateCheck) {
+        Promise.resolve()
+            .then(opts.updateCheck)
+            .then((v) => { notice = v; }, () => { });
+    }
+    // Take-once: the notice is delivered by the first successful prose call only.
+    const withNotice = (result) => {
+        const n = notice;
+        notice = null;
+        return n ? appendNotice(result, n) : result;
+    };
     // Tool: generate_diagram
     server.tool("generate_diagram", "Generate a diagram in StarUML.", {
         code: z.string().describe("Mermaid code to generate the diagram. Supported diagrams are classDiagram, sequenceDiagram, flowchart, erDiagram, mindmap, requirementDiagram and stateDiagram. Other diagrams are not supported."),
@@ -38,9 +57,9 @@ export async function startMcpServer(apiPort, opts = {}) {
         try {
             const diagram = await apiWithDebug(apiPort, "/generate_diagram", { code });
             if (diagram && typeof diagram === "object" && diagram.id) {
-                return response.text(`Diagram is successfully generated: ${JSON.stringify(diagram)}`);
+                return withNotice(response.text(`Diagram is successfully generated: ${JSON.stringify(diagram)}`));
             }
-            return response.text("Diagram is successfully generated.");
+            return withNotice(response.text("Diagram is successfully generated."));
         }
         catch (error) {
             return response.error(JsonRpcErrorCode.InternalError, `Failed to generate diagram: ${error instanceof Error ? error.message : String(error)}`);
@@ -132,12 +151,16 @@ API reference: https://docs.staruml.io/developing-extensions/scripting-api/ (v8 
         }
         try {
             const layout = await apiWithDebug(apiPort, "/check_diagram_layout", { diagramId: targetId });
-            return response.text(formatLayoutReport(layout));
+            return withNotice(response.text(formatLayoutReport(layout)));
         }
         catch (error) {
             return response.error(JsonRpcErrorCode.InternalError, `Failed to check diagram layout: ${error instanceof Error ? error.message : String(error)}`);
         }
     });
+    return server;
+}
+export async function startMcpServer(apiPort, opts = {}) {
+    const server = createMcpServer(apiPort, opts);
     const transport = new StdioServerTransport();
     await server.connect(transport);
     console.error("StarUML MCP Server running on stdio");

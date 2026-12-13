@@ -19,6 +19,10 @@ Ask me before writing any client config or restarting StarUML.
 - [MCP audit](https://raw.githubusercontent.com/Alfar0nt/staruml-mcp-server/main/MCP-STARUML-AUDIT.md): known StarUML v6.3 scripting sharp edges and resolved findings.
 - [StarUML v5 compatibility](https://raw.githubusercontent.com/Alfar0nt/staruml-mcp-server/main/docs/staruml5-compat.md): best-effort report for StarUML 5.1.
 
+## Updating
+
+Installs are pinned to a tag. To update: run `npx -y github:Alfar0nt/staruml-mcp-server#vX.Y.Z install`, restart StarUML, update the tag in the client config. `doctor`/`version` print `Update available: ...` when newer; over MCP the first `generate_diagram`/`check_diagram_layout` result may append a `[server notice]` block, so the agent can ask the user. Disable with `--no-update-check` or `STARUML_MCP_NO_UPDATE_CHECK=1`.
+
 ## Source
 
 - [Repository](https://github.com/Alfar0nt/staruml-mcp-server)

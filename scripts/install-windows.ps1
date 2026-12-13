@@ -12,7 +12,7 @@
     powershell -NoProfile -ExecutionPolicy Bypass -Command "irm https://raw.githubusercontent.com/Alfar0nt/staruml-mcp-server/main/scripts/install-windows.ps1 | iex"
 
 .EXAMPLE
-    npx -y github:Alfar0nt/staruml-mcp-server#v0.4.0 install
+    npx -y github:Alfar0nt/staruml-mcp-server#v0.4.3 install
 #>
 
 param(
@@ -22,7 +22,7 @@ param(
 )
 
 $ErrorActionPreference = "Stop"
-$Tag = "v0.4.1"
+$Tag = "v0.4.3"
 $Package = "github:Alfar0nt/staruml-mcp-server#$Tag"
 
 function Say([string]$Text, [ConsoleColor]$Color = "Cyan") {

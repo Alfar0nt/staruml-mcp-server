@@ -1,6 +1,7 @@
 import { extensionDir, resolveStarumlHome, getExeVersion, compareExtensionFiles, fetchServerInfo } from "./staruml-detect.js";
 import { configureLogger, logger } from "./logger.js";
 import { startMcpServer } from "./mcp-server.js";
+import { checkForUpdate, cliUpdateLines, isUpdateCheckEnabled, updateNotice } from "./update-check.js";
 import fs from "node:fs";
 import path from "node:path";
 import os from "node:os";
@@ -26,6 +27,7 @@ export function parseArgs(argv) {
         logFile: undefined,
         starumlHome: undefined,
         extensionDir: undefined,
+        noUpdateCheck: false,
         command: "serve"
     };
     let positional = null;
@@ -85,6 +87,10 @@ export function parseArgs(argv) {
             opts.extensionDir = raw[++i];
             continue;
         }
+        if (a === "--no-update-check") {
+            opts.noUpdateCheck = true;
+            continue;
+        }
         if (!a.startsWith("-")) {
             if (positional)
                 throw new CliError(`Unexpected positional argument: ${a}`);
@@ -142,6 +148,7 @@ Options:
   --debug              Enable debug logging of API requests (to stderr and log file)
   --staruml-home=DIR   Override StarUML installation dir (app lookup only; extension install dir is separate)
   --extension-dir=DIR  Override the user extension directory (auto-detects WSL -> Windows %APPDATA%)
+  --no-update-check    Skip the GitHub release check (also STARUML_MCP_NO_UPDATE_CHECK=1)
 
 Examples:
   staruml-mcp-server --help
@@ -248,6 +255,15 @@ async function runDoctor(opts) {
     logger.info("Running doctor");
     const report = await gatherDoctor(opts);
     console.log(formatDoctorReport(report));
+    await printUpdateLine(packageJsonVersion(), opts);
+}
+// Best-effort release check for the short-lived CLI commands. Never fails the command.
+async function printUpdateLine(version, opts) {
+    if (!isUpdateCheckEnabled(process.env, opts.noUpdateCheck))
+        return;
+    const latest = await checkForUpdate({ current: version });
+    if (latest)
+        console.log(cliUpdateLines(version, latest));
 }
 async function runInstall(opts) {
     configureLogger({ file: opts.logFile, debug: opts.debug });
@@ -301,6 +317,7 @@ export async function runCli(opts) {
     }
     if (opts.command === "version") {
         console.log(`StarUML MCP Server v${version} (StarUML 6.3.1 target)`);
+        await printUpdateLine(version, opts);
         return;
     }
     if (opts.command === "doctor") {
@@ -317,5 +334,10 @@ export async function runCli(opts) {
 async function startServe(opts) {
     configureLogger({ file: opts.logFile, debug: opts.debug });
     logger.info(`Starting MCP server on port ${opts.apiPort}`);
-    await startMcpServer(opts.apiPort, { debug: opts.debug });
+    const version = packageJsonVersion();
+    // Injected as a ready-to-display notice; the check runs fire-and-forget inside the server.
+    const updateCheck = isUpdateCheckEnabled(process.env, opts.noUpdateCheck)
+        ? () => checkForUpdate({ current: version }).then((tag) => (tag ? updateNotice(version, tag) : null))
+        : undefined;
+    await startMcpServer(opts.apiPort, { debug: opts.debug, updateCheck });
 }

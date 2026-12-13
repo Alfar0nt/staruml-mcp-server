@@ -107,6 +107,12 @@ test("verdictFor warns on untested versions", () => {
   assert.match(verdictFor(null, null), /tidak terdeteksi/);
 });
 
+test("--no-update-check is parsed and documented", () => {
+  assert.equal(parseArgs([]).noUpdateCheck, false);
+  assert.equal(parseArgs(["--no-update-check"]).noUpdateCheck, true);
+  assert.match(helpText("0.4.3"), /--no-update-check/);
+});
+
 test("compatWarning flags StarUML v5 and points at the tracker", () => {
   assert.match(compatWarning("5.1.0.0"), /best-effort/);
   assert.match(compatWarning("5.1.0.0"), /issues/);

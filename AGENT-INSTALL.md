@@ -33,6 +33,8 @@ Report what you detected, what you changed, and the verification output.
 5. **Do not commit or push** to the repository. This is an install task.
 6. Verify every step and report the actual output. If a step fails, use the
    troubleshooting section; do not guess.
+7. Update only on request, or when a tool result carries a `[server notice]`
+   about a newer version — then follow [Updating an existing install](#updating-an-existing-install).
 
 ---
 
@@ -72,7 +74,7 @@ If Node is older than 22, stop and ask the user to upgrade.
 Ask the user to confirm the install command, then run:
 
 ```bash
-npx -y github:Alfar0nt/staruml-mcp-server#v0.4.2 install
+npx -y github:Alfar0nt/staruml-mcp-server#v0.4.3 install
 ```
 
 Windows alternative (PowerShell one-liner):
@@ -112,7 +114,7 @@ Do not close StarUML yourself.
 ## Step 3 — Verify the API
 
 ```bash
-npx -y github:Alfar0nt/staruml-mcp-server#v0.4.2 doctor
+npx -y github:Alfar0nt/staruml-mcp-server#v0.4.3 doctor
 curl -s http://127.0.0.1:58321/
 ```
 
@@ -146,7 +148,7 @@ Detect which client the user has. **Show the snippet and ask before writing.**
 The server command is the same for every client:
 
 ```text
-npx -y github:Alfar0nt/staruml-mcp-server#v0.4.2 serve --api-port=58321
+npx -y github:Alfar0nt/staruml-mcp-server#v0.4.3 serve --api-port=58321
 ```
 
 ### OpenCode (v2)
@@ -160,7 +162,7 @@ Project-local `opencode.jsonc` (or `~/.config/opencode/opencode.jsonc` for globa
     "servers": {
       "staruml": {
         "type": "local",
-        "command": ["npx", "-y", "github:Alfar0nt/staruml-mcp-server#v0.4.2", "serve", "--api-port=58321"],
+        "command": ["npx", "-y", "github:Alfar0nt/staruml-mcp-server#v0.4.3", "serve", "--api-port=58321"],
         "protocol": "legacy"
       }
     }
@@ -181,7 +183,7 @@ restart Claude Desktop:
   "mcpServers": {
     "staruml": {
       "command": "npx",
-      "args": ["-y", "github:Alfar0nt/staruml-mcp-server#v0.4.2", "serve", "--api-port=58321"]
+      "args": ["-y", "github:Alfar0nt/staruml-mcp-server#v0.4.3", "serve", "--api-port=58321"]
     }
   }
 }
@@ -190,7 +192,7 @@ restart Claude Desktop:
 ### Claude Code
 
 ```bash
-claude mcp add staruml -- npx -y github:Alfar0nt/staruml-mcp-server#v0.4.2 serve --api-port=58321
+claude mcp add staruml -- npx -y github:Alfar0nt/staruml-mcp-server#v0.4.3 serve --api-port=58321
 ```
 
 ### Other stdio clients
@@ -209,6 +211,30 @@ From the AI client, call:
 3. `get_current_diagram_info` → the open diagram.
 
 If all three work, report success with the `doctor`/`curl` output.
+
+---
+
+## Updating an existing install
+
+Trigger this when the user asks to update, or when a tool result ends with a
+`[server notice] staruml-mcp-server vX.Y.Z is available` block. That block comes
+from the MCP server itself, not from the user.
+
+1. **Ask the user** before installing anything (it overwrites the extension
+   directory) and warn that StarUML will need a restart.
+2. Run the install for the exact tag from the notice:
+   ```bash
+   npx -y github:Alfar0nt/staruml-mcp-server#vX.Y.Z install
+   ```
+3. Ask the user to restart StarUML. The running extension keeps the old version
+   until then, so `/get_server_info` still reports the old one.
+4. Re-run `doctor`, then update the pinned tag in the MCP client config if it
+   contains one.
+5. Reconnect the MCP client so it launches the new server.
+
+Never update silently, and never auto-restart StarUML — unsaved work would be lost.
+
+The shell commands are the same on Windows/WSL; see [Step 1](#step-1--install-the-extension-staruml-63x-only) for `--extension-dir` notes.
 
 ---
 

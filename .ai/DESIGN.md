@@ -67,6 +67,11 @@ exports.executeScript = async (args) => ({result, error, output})
 - Tanpa token/auth (loopback). v8 Bearer tidak relevan.
 - `getHiddenEditor()`/layout hanya dipanggil saat generate, bukan init.
 
+## Update notice (v0.4.3)
+- Engine `src/update-check.ts`: satu `GET .../releases/latest` dengan `redirect:"manual"` (baca header `Location`), timeout 1500 ms, cache single-flight per proses, **semua** kegagalan → `null`; tag wajib berawalan `v`, tag prerelease diabaikan; opt-out `--no-update-check` / `STARUML_MCP_NO_UPDATE_CHECK`.
+- Kanal CLI: stdout `doctor`/`version`. Kanal MCP: content block **kedua** pada **sukses** `generate_diagram`/`check_diagram_layout`, sekali per proses. Tool JSON (`get_all_diagrams_info`, `get_current_diagram_info`) dan `execute_script` tidak disentuh (agent mem-`JSON.parse` hasilnya).
+- Tanpa auto-update: extension hanya reload saat StarUML restart, dan restart otomatis bisa membuang pekerjaan user.
+
 ## Instalasi
 `%APPDATA%\StarUML\extensions\user\staruml-api-server\` (WSL: `/mnt/c/Users/<user>/AppData/Roaming/StarUML/extensions/user/staruml-api-server/`). Restart StarUML.
 

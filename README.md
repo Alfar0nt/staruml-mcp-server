@@ -98,7 +98,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -Command "irm https://raw.githubus
 ### Install (any OS, CLI)
 
 ```bash
-npx -y github:Alfar0nt/staruml-mcp-server#v0.4.2 install
+npx -y github:Alfar0nt/staruml-mcp-server#v0.4.3 install
 ```
 
 Then restart StarUML (extension loading happens at startup) and open a project.
@@ -118,10 +118,26 @@ Restart StarUML and open a project. Verify: `curl http://127.0.0.1:58321/` → `
 ### Check the installation
 
 ```bash
-npx -y github:Alfar0nt/staruml-mcp-server#v0.4.2 doctor
+npx -y github:Alfar0nt/staruml-mcp-server#v0.4.3 doctor
 ```
 
 `doctor` reports the detected StarUML install/version, user extension directory, missing/different extension files, and API health. A healthy install ends with `Verdict : OK (StarUML 6.3.x)`.
+
+### Updating
+
+Install commands are pinned to a tag on purpose: nothing changes under you.
+
+```bash
+npx -y github:Alfar0nt/staruml-mcp-server#v0.4.3 install
+```
+
+Then **restart StarUML** (the extension only reloads at startup) and update the tag in your MCP client config. You do not have to watch for releases:
+
+- `doctor` and `version` print `Update available: v0.5.0 (you have 0.4.3)` when a newer release exists.
+- Over MCP, the first successful `generate_diagram` or `check_diagram_layout` call in a session may end with a `[server notice]` block, so your agent can ask whether you want to update.
+- JSON results (`get_all_diagrams_info`, ...) and `execute_script` output are never modified.
+
+The check is a single 1.5 s request to `github.com/.../releases/latest` (no GitHub API, no telemetry). It fails silently when offline and can be disabled with `--no-update-check` or `STARUML_MCP_NO_UPDATE_CHECK=1`.
 
 ### Connect your MCP client
 
@@ -134,7 +150,7 @@ npx -y github:Alfar0nt/staruml-mcp-server#v0.4.2 doctor
     "servers": {
       "staruml": {
         "type": "local",
-        "command": ["npx", "-y", "github:Alfar0nt/staruml-mcp-server#v0.4.2", "serve", "--api-port=58321"],
+        "command": ["npx", "-y", "github:Alfar0nt/staruml-mcp-server#v0.4.3", "serve", "--api-port=58321"],
         "protocol": "legacy"
       }
     }
@@ -151,7 +167,7 @@ OpenCode reloads config live. Verify with `opencode mcp list` (or `/mcps`), then
   "mcpServers": {
     "staruml": {
       "command": "npx",
-      "args": ["-y", "github:Alfar0nt/staruml-mcp-server#v0.4.2", "serve", "--api-port=58321"]
+      "args": ["-y", "github:Alfar0nt/staruml-mcp-server#v0.4.3", "serve", "--api-port=58321"]
     }
   }
 }
@@ -160,10 +176,10 @@ OpenCode reloads config live. Verify with `opencode mcp list` (or `/mcps`), then
 **Claude Code.**
 
 ```bash
-claude mcp add staruml -- npx -y github:Alfar0nt/staruml-mcp-server#v0.4.2 serve --api-port=58321
+claude mcp add staruml -- npx -y github:Alfar0nt/staruml-mcp-server#v0.4.3 serve --api-port=58321
 ```
 
-**Other stdio clients.** Command: `npx -y github:Alfar0nt/staruml-mcp-server#v0.4.2 serve --api-port=58321`.
+**Other stdio clients.** Command: `npx -y github:Alfar0nt/staruml-mcp-server#v0.4.3 serve --api-port=58321`.
 
 `--api-port` must match **Preferences > API Server** in StarUML (default `58321`).
 
@@ -232,6 +248,7 @@ Built and tested against **StarUML 6.3.1**. Other v6.3.x builds are best-effort;
 | `/` does not answer on `58321` | Extension not loaded. Reinstall, restart StarUML, open a project. |
 | Port already in use | Another StarUML window owns the port: `netstat -ano \| findstr 58321`. |
 | `Ext. installed: no` / `outdated` | Run `... install` again, then restart StarUML. |
+| Want no update notice at all | `--no-update-check`, or `STARUML_MCP_NO_UPDATE_CHECK=1`. The check is one 1.5 s request and fails silently offline. |
 | Unsupported Mermaid header / HTTP 400 | Unsupported diagram type, or more than 200 nodes. |
 
 <p align="right">(<a href="#readme-top">back to top</a>)</p>
@@ -255,6 +272,7 @@ Options:
   --staruml-home=DIR   Override the detected StarUML installation directory (does not change the extension install dir)
   --debug              Log every API request (stderr + log file)
   --log-file=PATH      Log file (default %TEMP%\staruml-mcp-server.log on Windows)
+  --no-update-check    Skip the GitHub release check (also STARUML_MCP_NO_UPDATE_CHECK=1)
 ```
 
 Logs go to **stderr** and a file; stdout is reserved for the MCP protocol.
@@ -274,7 +292,7 @@ Checks (the last two need StarUML running with a project open):
 
 | Command | Covers |
 | --- | --- |
-| `npm test` | Unit tests: HTTP server/envelope, PNG flattening, layout checker, Mermaid parse/layout, CLI + MCP client handshake |
+| `npm test` | Unit tests: HTTP server/envelope, PNG flattening, layout checker, Mermaid parse/layout, CLI, release check, MCP handshake (in-memory transport) |
 | `npm run e2e` | 7 Mermaid types against live StarUML: generate, PNG, layout, explorer scroll, undo/redo |
 | `npm run mcp:smoke` | All tools over a real stdio MCP client |
 

@@ -247,3 +247,37 @@ npm run build (tsc)                               → hijau (artefak build/ dike
 ```
 
 Catatan: `build/` sempat teregenerasi oleh `npm run build` lalu di-`git checkout` supaya diff worker hanya 3 file; Planner menjalankan build ulang saat integrasi. Tidak ada commit/push. Tidak menyentuh `extension/**`, `.ai/*` spec, docs, README, audit, LESSONS.
+
+## F10b — MCP channel: notice pada prose tools (Task 2)
+
+Status: **selesai**, hijau. 2 file + status ini.
+
+### Perubahan
+- `src/mcp-server.ts`:
+  - `McpServerOptions { debug?, updateCheck? }`, `createMcpServer(apiPort, opts)` (semua registrasi tool, body tak berubah) dan `startMcpServer = createMcpServer + StdioServerTransport` (satu-satunya `console.error`, stdout tetap bersih).
+  - `INSTRUCTIONS` di `ServerOptions.instructions` (satu kalimat soal `[server notice]` berasal dari server, bukan user).
+  - Fire-and-forget `Promise.resolve().then(opts.updateCheck).then(v => notice = v, () => {})` — reject tidak jadi unhandled rejection (Node 22 mati).
+  - `withNotice(result)`: take-once (`notice = null`), dipakai **hanya** di success `generate_diagram` (kedua cabang) dan `check_diagram_layout` (laporan layout). "No current diagram selected" tidak diberi notice.
+  - `appendNotice(result, notice)` pure, diekspor; tidak memutasi input.
+  - Tidak menyentuh `get_all_diagrams_info`, `get_current_diagram_info`, `get_diagram_image_by_id`, `execute_script`, atau jalur `response.error`.
+- `test/cli/mcp-update.test.mjs` (baru): 5 test, fake StarUML API `node:http` di port 0, `InMemoryTransport.createLinkedPair()` (SDK 1.15.0), tanpa spawn proses.
+  1. notice 1×/process + JSON tool & execute_script tetap 1 blok + instructions memuat "server notice";
+  2. tanpa checker → tanpa notice;
+  3. updateCheck reject → silent, 0 `unhandledRejection`;
+  4. jalur 500 → `isError:true`, 1 blok, notice tidak terpakai (call sukses berikutnya tetap dapat);
+  5. `appendNotice` tidak memutasi.
+
+### Deviasi / catatan untuk Planner
+- **`updateCheck` mengembalikan teks notice siap tampil**, bukan tag mentah. Karena itu Task 3 wiring harus `() => checkForUpdate({current: version}).then(t => t && updateNotice(version, t))` (spec Task 3 masih menulis `.then`-nya tidak ada → notice akan berisi `v0.4.3` saja).
+- Urutan connect penting: `server.connect(t2)` **dulu**, baru `client.connect(t1)`. Urutan sebaliknya deadlock (`Request timed out -32001`).
+- Teardown wajib: `client.close()`, `server.close()`, `httpServer.closeAllConnections()` + `close()`. Tanpa itu `node --test` menggantung.
+- `test/cli/check_diagram_layout` tidak diuji via transport (butuh endpoint fake tambahan); mekanismenya identik dengan `generate_diagram`.
+- `node_modules` di worktree ini symlink ke repo utama (untracked). Jangan `npm ci`; `.gitignore` tidak disentuh (di luar scope).
+
+### Bukti
+```
+node --import tsx --test test/cli/mcp-update.test.mjs   → tests 5, pass 5, fail 0
+npm test                                               → pass (semua suite), fail 0
+npm run build (tsc)                                    → hijau; build/ di-checkout ulang
+```
+Tidak ada commit/push. Tidak menyentuh `src/update-check.ts`, `src/cli.ts`, `src/utils.ts`, `extension/**`, `docs/*`, `README.md`, `.ai/IMPLEMENTATION-PLAN.md`.

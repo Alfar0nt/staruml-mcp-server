@@ -77,3 +77,24 @@
 - `get_diagram_image_by_id` mengembalikan image content block; memanggilnya dari Code Mode berarti hasil JS bisa `null` sementara gambar tetap ter-render.
 - **WSL + StarUML Windows:** StarUML berjalan di Windows, jadi extension harus masuk `%APPDATA%\StarUML\...`, bukan `~/.config/StarUML`. Deteksi WSL via env (`WSL_DISTRO_NAME`/`WSL_INTEROP`/`WSLENV`) atau `/proc/version`, ambil `%APPDATA%` lewat `cmd.exe /c echo %APPDATA%`, konversi path `C:\` → `/mnt/c/`. Seam env `STARUML_WINDOWS_APPDATA` untuk test; `--extension-dir=DIR` untuk override manual.
 - Bandingkan file extension dengan **isi** (size lalu byte-compare), bukan `mtime`; setiap install menulis ulang mtime sehingga `doctor` melaporkan semua file "different".
+
+## F10 — update notice (2026-12-13)
+
+- **Worker tidak commit → `git merge` tidak berguna.** Karena aturan repo melarang
+  commit otomatis, branch worktree tetap di `main` dan `git merge --ff-only`
+  menghasilkan "Already up to date". Integrasi harus **salin file** dari worktree
+  ke repo utama (`cp`), lalu verifikasi ulang dengan `npm test`.
+- **`node_modules` di worktree baru tidak ada.** Symlink ke `node_modules` repo
+  utama lebih cepat daripada `npm ci` di `/mnt/d` (`ln -sfn`). Ingat: symlink itu
+  untracked → jangan `git add -A`.
+- **`execFileSync` memblokir event loop.** Stub HTTP server in-process tidak akan
+  pernah menjawab saat memverifikasi CLI dengan `execFileSync` → cek versi selalu
+  timeout. Pakai `execFile` (async) atau proses terpisah + `close()`.
+- **Membaca keluaran agent Herdr.** Scrollback pane memotong jawaban panjang;
+  minta agent menulis hasil ke file (`/tmp/opencode/...`) lalu baca file itu.
+- **`herdr agent prompt --timeout` butuh `--wait`.** Tanpa itu: `--timeout requires --wait`.
+- **Kill proses Node dapat menghilangkan stdout yang belum ter-flush.** Untuk bukti
+  protokol, tutup stdin dan biarkan proses exit sendiri, lalu baca stdout.
+- Worktree `/mnt/d/github-repo/wt-*` yang dipakai proses worker sering tidak bisa
+  dihapus (Permission denied) meski sudah `remove --force`; `git worktree prune`
+  membersihkan registrasinya, direktori kosong sisa bisa dibuang belakangan.

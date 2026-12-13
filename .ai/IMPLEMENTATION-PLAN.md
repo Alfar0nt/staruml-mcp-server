@@ -135,6 +135,28 @@ Request `{code, isolated?: boolean, timeoutMs?: number}` → `{result, error, ou
 - Larangan: `extension/**`, `.ai/*`, `docs/*`, `README.md`, `MCP-STARUML-AUDIT.md`, `LESSONS.md`.
 - Lapor: append `.ai/status/worker-2.md` (repo utama) + ringkas di pane.
 
+### F10 — Update notice (v0.4.3)
+Spec: `docs/superpowers/specs/2026-12-13-update-notice-design.md`. Plan rinci: `docs/superpowers/plans/2026-12-13-update-notice.md`.
+Konteks: user pin tag (`#v0.4.2`) → tidak pernah tahu ada rilis baru. `serve` pakai stdout untuk MCP, jadi notice harness harus lewat **hasil tool**, bukan stderr. Tanpa auto-update (restart StarUML wajib + bisa buang kerjaan user).
+
+- [x] F10.1 (W1) `src/update-check.ts`: `checkForUpdate` (redirect manual `Location`, timeout 1500 ms, cache single-flight, gagal → `null`), `compareVersions`, `parseLatestTag`, `updateNotice`, `cliUpdateLines`, `isUpdateCheckEnabled` (`STARUML_MCP_NO_UPDATE_CHECK`, `--no-update-check`); seam test `STARUML_MCP_UPDATE_BASE`. Test `test/cli/update-check.test.mjs` (tanpa jaringan).
+- [x] F10.2 (W2) `src/mcp-server.ts`: pisah `createMcpServer(apiPort, { debug, updateCheck })` + `startMcpServer`; `instructions` menyatakan `[server notice]` berasal dari server; `appendNotice` (content block kedua) HANYA pada **sukses** `generate_diagram` + `check_diagram_layout`, sekali per proses; tool JSON & `execute_script` tidak disentuh. Test `test/cli/mcp-update.test.mjs` (in-memory transport + fake StarUML API).
+- [x] F10.3 (Planner) `src/cli.ts`: `--no-update-check` + baris help; `doctor`/`version` cetak `cliUpdateLines`; `startServe` menyuntik `updateCheck`. Test `test/cli/cli.test.mjs`.
+- [ ] F10.4 (Planner) Dokumentasi (README §Updating, `AGENT-INSTALL.md`, `llms.txt`, `.ai/*`) + verifikasi + rilis **v0.4.3**.
+- **DoD F10**: `npm test` + `npm run build` hijau; `npm run mcp:smoke` hijau (stdout tetap bersih saat startup); `STARUML_MCP_UPDATE_BASE=http://127.0.0.1:1/latest ... version` exit 0 tanpa stack trace; tool prosa dapat blok kedua, tool JSON/`execute_script` tetap 1 blok; Playwright/Brave **N/A** (tanpa UI web); no commit/push tanpa izin user.
+
+## Worker 1 — F10 block
+- Worktree `/mnt/d/github-repo/wt-w1-update`, branch `worker/1-update-engine`.
+- Scope: `src/update-check.ts`, `test/cli/update-check.test.mjs`.
+- Larangan: `src/cli.ts`, `src/mcp-server.ts`, `extension/**`, `.ai/IMPLEMENTATION-PLAN.md`, `docs/*`, `README.md`.
+- Lapor: append `.ai/status/worker-1.md`. Tanpa commit.
+
+## Worker 2 — F10 block
+- Worktree `/mnt/d/github-repo/wt-w2-update`, branch `worker/2-mcp-notice`.
+- Scope: `src/mcp-server.ts`, `test/cli/mcp-update.test.mjs`.
+- Larangan: `src/update-check.ts`, `src/cli.ts`, `src/utils.ts`, `extension/**`, `.ai/IMPLEMENTATION-PLAN.md`, `docs/*`, `README.md`.
+- Lapor: append `.ai/status/worker-2.md`. Tanpa commit.
+
 ## Open questions (verifikasi saat E2E)
 - Bentuk `data` respons `/generate_diagram` di v8 asli.
 - `app.diagrams.getHiddenEditor()` tersedia saat generate (bukan init).

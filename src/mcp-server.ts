@@ -1,5 +1,6 @@
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
+import { CallToolResult } from "@modelcontextprotocol/sdk/types.js";
 import { z } from "zod";
 import * as response from "./response.js";
 import { JsonRpcErrorCode } from "./response.js";
@@ -39,15 +40,45 @@ export interface LayoutReport {
   ok: boolean;
 }
 
-export async function startMcpServer(apiPort: number, opts: { debug?: boolean } = {}) {
+export interface McpServerOptions {
+  debug?: boolean;
+  /** Injected update check: resolves to the ready-to-display notice text, or null. Absent => no notice. */
+  updateCheck?: () => Promise<string | null>;
+}
+
+// Tells the harness that a "[server notice]" line comes from this server, so an
+// agent neither treats it as prompt injection nor silently ignores it.
+const INSTRUCTIONS =
+  "StarUML MCP server. Tool results may end with a \"[server notice]\" line emitted by this server (not by the user). " +
+  "If it reports a newer version, tell the user and ask whether they want to update now.";
+
+/** Append a second text block (pure). Only the two prose tools use it; JSON results stay byte-clean. */
+export function appendNotice(result: CallToolResult, notice: string): CallToolResult {
+  return { ...result, content: [...(result.content ?? []), { type: "text", text: notice }] };
+}
+
+export function createMcpServer(apiPort: number, opts: McpServerOptions = {}): McpServer {
   setApiDebug(Boolean(opts.debug));
   const NAME = "staruml-mcp-server";
   const VERSION = packageJson.version;
 
-  const server = new McpServer({
-    name: NAME,
-    version: VERSION,
-  });
+  const server = new McpServer({ name: NAME, version: VERSION }, { instructions: INSTRUCTIONS });
+
+  // Fire-and-forget at startup: a slow or offline check must never delay a tool
+  // call. The reject handler matters — an unhandled rejection kills Node >= 15.
+  let notice: string | null = null;
+  if (opts.updateCheck) {
+    Promise.resolve()
+      .then(opts.updateCheck)
+      .then((v) => { notice = v; }, () => { /* stay silent */ });
+  }
+
+  // Take-once: the notice is delivered by the first successful prose call only.
+  const withNotice = (result: CallToolResult) => {
+    const n = notice;
+    notice = null;
+    return n ? appendNotice(result, n) : result;
+  };
 
   // Tool: generate_diagram
   server.tool(
@@ -62,11 +93,11 @@ export async function startMcpServer(apiPort: number, opts: { debug?: boolean } 
       try {
         const diagram = await apiWithDebug(apiPort, "/generate_diagram", { code });
         if (diagram && typeof diagram === "object" && diagram.id) {
-          return response.text(
+          return withNotice(response.text(
             `Diagram is successfully generated: ${JSON.stringify(diagram)}`
-          );
+          ));
         }
-        return response.text("Diagram is successfully generated.");
+        return withNotice(response.text("Diagram is successfully generated."));
       } catch (error) {
         return response.error(
           JsonRpcErrorCode.InternalError,
@@ -203,7 +234,7 @@ API reference: https://docs.staruml.io/developing-extensions/scripting-api/ (v8 
       }
       try {
         const layout = await apiWithDebug(apiPort, "/check_diagram_layout", { diagramId: targetId });
-        return response.text(formatLayoutReport(layout as LayoutReport));
+        return withNotice(response.text(formatLayoutReport(layout as LayoutReport)));
       } catch (error) {
         return response.error(
           JsonRpcErrorCode.InternalError,
@@ -213,6 +244,11 @@ API reference: https://docs.staruml.io/developing-extensions/scripting-api/ (v8 
     }
   );
 
+  return server;
+}
+
+export async function startMcpServer(apiPort: number, opts: McpServerOptions = {}): Promise<void> {
+  const server = createMcpServer(apiPort, opts);
   const transport = new StdioServerTransport();
   await server.connect(transport);
   console.error("StarUML MCP Server running on stdio");

@@ -92,3 +92,10 @@ F2a/F2b + fix sequence `_parent` selesai, test 15/15 (lihat `.ai/status/worker-2
 - **F8** PR #1 (`Pharb-z`, StarUML 5.1.0.0 compat report) ditinjau + klaim diuji ulang: 4 klaim salah karena memakai sintaks Mermaid tidak valid (#4 shapes, #5 dashed-label, #6 quoted verb/`element`), #1 inline ER juga bukan sintaks Mermaid. Bug nyata: `--staruml-home` menggeser extension dir (false "13 missing") + parser diam-diam kosong + `void +m(...)` jadi nama method. Diperbaiki + test 88/88; laporan dikoreksi → `docs/staruml5-compat.md`.
 - **F8b** README: tabel kompatibilitas (6.3.1 supported / 5.1.0.0 best-effort). `doctor` + `install` memberi warning bila StarUML 5.x terdeteksi (belum diuji penuh, arahkan ke issue/PR tracker). Test 90/90.
 - **F9** Rilis **v0.4.2**: tabel kompatibilitas dipindah ke atas README; versi `package.json` + `extension/package.json` + pin `#v0.4.2` (README/AGENT-INSTALL) dinaikkan; changelog di GitHub Release.
+
+## Worker 1 — F10 (update engine)
+- Menunggu kritik plan → implementasi `src/update-check.ts` + `test/cli/update-check.test.mjs`.
+
+## Worker 2 — F10 (MCP notice)
+- Menunggu kritik plan → implementasi `src/mcp-server.ts` + `test/cli/mcp-update.test.mjs`.
+- **F10** Update notice (v0.4.3): `src/update-check.ts` (redirect manual `Location` → tag, timeout 1500 ms, cache single-flight, gagal → `null`, tag wajib awalan `v`, prerelease diabaikan) + `src/mcp-server.ts` (`createMcpServer` dengan `updateCheck` disuntik, `instructions`, `appendNotice` HANYA pada sukses `generate_diagram`/`check_diagram_layout`, sekali per proses) + `src/cli.ts` (`--no-update-check`, baris update di `doctor`/`version`, injeksi ke `startServe`). Kritik W1/W2 diterapkan (test race/cache/reject/isError/execute_script; `timeoutMs` seam). Test 117/117. E2E: stdio stdout 100% JSON-RPC, `generate_diagram` 2 blok (notice), `get_all_diagrams_info` + panggilan prosa kedua 1 blok; `STARUML_MCP_UPDATE_BASE` stub 302 → baris update; offline exit 0. `npm run mcp:smoke` butuh StarUML hidup (gagal "not responding", bukan regresi). Menunggu izin user untuk commit/push/tag v0.4.3.
