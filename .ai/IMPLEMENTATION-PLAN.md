@@ -142,7 +142,7 @@ Konteks: user pin tag (`#v0.4.2`) → tidak pernah tahu ada rilis baru. `serve` 
 - [x] F10.1 (W1) `src/update-check.ts`: `checkForUpdate` (redirect manual `Location`, timeout 1500 ms, cache single-flight, gagal → `null`), `compareVersions`, `parseLatestTag`, `updateNotice`, `cliUpdateLines`, `isUpdateCheckEnabled` (`STARUML_MCP_NO_UPDATE_CHECK`, `--no-update-check`); seam test `STARUML_MCP_UPDATE_BASE`. Test `test/cli/update-check.test.mjs` (tanpa jaringan).
 - [x] F10.2 (W2) `src/mcp-server.ts`: pisah `createMcpServer(apiPort, { debug, updateCheck })` + `startMcpServer`; `instructions` menyatakan `[server notice]` berasal dari server; `appendNotice` (content block kedua) HANYA pada **sukses** `generate_diagram` + `check_diagram_layout`, sekali per proses; tool JSON & `execute_script` tidak disentuh. Test `test/cli/mcp-update.test.mjs` (in-memory transport + fake StarUML API).
 - [x] F10.3 (Planner) `src/cli.ts`: `--no-update-check` + baris help; `doctor`/`version` cetak `cliUpdateLines`; `startServe` menyuntik `updateCheck`. Test `test/cli/cli.test.mjs`.
-- [ ] F10.4 (Planner) Dokumentasi (README §Updating, `AGENT-INSTALL.md`, `llms.txt`, `.ai/*`) + verifikasi + rilis **v0.4.3**.
+- [x] F10.4 (Planner) Dokumentasi (README §Updating, `AGENT-INSTALL.md`, `llms.txt`, `.ai/*`) + verifikasi + rilis **v0.4.3**.
 - **DoD F10**: `npm test` + `npm run build` hijau; `npm run mcp:smoke` hijau (stdout tetap bersih saat startup); `STARUML_MCP_UPDATE_BASE=http://127.0.0.1:1/latest ... version` exit 0 tanpa stack trace; tool prosa dapat blok kedua, tool JSON/`execute_script` tetap 1 blok; Playwright/Brave **N/A** (tanpa UI web); no commit/push tanpa izin user.
 
 ## Worker 1 — F10 block
